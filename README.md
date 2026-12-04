@@ -7,7 +7,12 @@ and Karl Deix
 Phänotyp is an Add-On for Blender 3D  
 https://www.blender.org/
 
-It allows to perform genetic mutation of architectural structures and gradient decent. Furthermore it can be used to analyze moving shapes. This is especially useful when working on kinematic architectural projects. The tool is focusing on early stages of the design process and can be used for free without any warranty.
+Phänotyp brings finite element analysis (FEA) to Blender through PyNite. You can explore variations of an architectural structure through genetic mutation, optimize member cross-sections, and analyze moving structures frame by frame. For structural form finding, Phänotyp supports several methods, including genetic algorithms and Bayesian optimization.
+
+We developed Phänotyp primarily for research in architecture and structural engineering. The following papers introduce the extension, describe how it evaluates designs, and compare its optimization methods.
+* Deix, K. & Müller, C. (2022). A structure topology optimization approach for architects in Blender 3D
+* Müller, C. & Deix, K. (2024). Fitness Criteria for the Optimization of Load-Bearing Structures in Comparison
+* Deix, K. & Müller, C. (2026). Optimization Methods for Load-Bearing Structures
 
 Analysis is done with PyNite by JWock82 (Craig):  
 https://github.com/JWock82/PyNite
@@ -21,6 +26,9 @@ https://www.maschinenbau-wissen.de/skript3/mechanik/festigkeitslehre/134-knicken
 
 Sorttable by Stuart Langridge is used to organize the results:  
 https://www.kryogenix.org/code/browser/sorttable/
+
+Lab-Version with Bayes Opimization is done with:
+Fernando Nogueira (2014–). Bayesian Optimization: Open source constrained global optimization tool for Python. https://github.com/bayesian-optimization/BayesianOptimization
 
 ## Getting started
 You can find three quick tutorials on Youtube:  
