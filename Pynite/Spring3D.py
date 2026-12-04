@@ -3,15 +3,15 @@ from __future__ import annotations # Allows more recent type hints features
 from numpy import zeros, array, add, subtract, matmul, insert, cross, divide
 from numpy.linalg import inv
 from math import isclose
-import Pynite.FixedEndReactions
-from Pynite.LoadCombo import LoadCombo
+from . import FixedEndReactions
+from .LoadCombo import LoadCombo
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Dict, Optional
     from numpy import float64
     from numpy.typing import NDArray
-    from Pynite.Node3D import Node3D
+    from .Node3D import Node3D
 
 # %%
 class Spring3D():

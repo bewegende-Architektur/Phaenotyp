@@ -22,11 +22,11 @@ from typing import TYPE_CHECKING
 from jinja2 import Environment, PackageLoader
 
 # --- Pynite imports ---
-from Pynite import FEModel3D
+from . import FEModel3D
 
 # --- Type checking ---
 if TYPE_CHECKING:
-    from Pynite import FEModel3D
+    from . import FEModel3D
 
 # %%
 # Jinja2 Template Setup
@@ -37,7 +37,7 @@ path = Path(__file__).parent
 # Set up Jinja2 environment
 # - PackageLoader tells Jinja2 where to find the HTML templates
 env = Environment(
-    loader=PackageLoader('Pynite', '.'),
+    loader=PackageLoader(__package__, '.'),
 )
 
 # Load the main HTML report template

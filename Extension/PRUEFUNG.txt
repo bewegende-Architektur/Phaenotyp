@@ -1,0 +1,141 @@
+Phänotyp – Extension-Testversion mit Bayes-Wheels
+Stand: 04.12.2026, Blender 5.3.0 unter Linux x64
+
+Ergebnis
+========
+Die ZIP-Installation mit gebündelten Wheels funktioniert offline. Bayes,
+PNG-Ausgabe, der lokale Fortschrittsserver und der PyNite-Worker wurden geprüft.
+Blender meldet keine Policy-Warnungen mehr zu globalen PyNite-Modulen oder
+zum Suchpfad. Eine Moderationsfreigabe wurde nicht beantragt.
+
+Diese Testversion wird für Linux x64, Windows x64 und macOS Apple Silicon
+paketiert, jeweils für Blender 5.3 / CPython 3.13. Das Manifest begrenzt die
+Blender-Version vorsorglich auf < 5.4. macOS benötigt mindestens Version 13;
+Blender 5.x hat keine offiziellen Intel-Mac-Builds. Native Funktionstests auf
+Windows und macOS stehen noch aus; die Plattformpakete sind formal validiert.
+
+Änderungen
+==========
+- Server ausschließlich auf 127.0.0.1:8888, keine IP-Ermittlung über 8.8.8.8.
+  Funktioniert bei ausgeschaltetem Blender-Online-Zugriff. Kein LAN-Zugriff.
+  Netzwerkberechtigung deshalb aus dem Extension-Manifest entfernt.
+- Socket wird bei Stoppen/Deaktivieren geschlossen; der Zeichenhandler wird
+  beim Deaktivieren entfernt. Leere Server-Abfragen erzeugen keine Fehlerflut.
+- Bayes bleibt Labmodus (lab_usage in basics.py). Die aktuelle Arbeitskopie
+  hat diesen Schalter weiterhin auf True. Pip-Installer, Install-Schaltfläche
+  und manuelle Erweiterung des Python-Suchpfads sind entfernt.
+- Abhängigkeiten sind als Wheels im ZIP und Manifest enthalten. Blender
+  richtet sie bei der ZIP-Installation ein. Kein Download zur Laufzeit.
+- Blenders NumPy 2.3.4 wird verwendet, kein NumPy-Wheel wird mitgeliefert.
+- Alle Phänotyp- und internen PyNite-Importe sind relativ. Blender lädt PyNite
+  nur unter bl_ext.<repository>.phaenotyp.Pynite.
+- model_io.py ordnet beim Einlesen selbst erzeugter temporärer Pickle-Dateien
+  die PyNite-Klassennamen zwischen Blender und eigenständigem Worker zu.
+  Keine globalen Modul-Aliase, keine sys.path-Manipulation in Blender.
+- Für den SciPy-Worker wird das Wheel-Verzeichnis ausschließlich an dessen
+  Prozessumgebung weitergegeben. Der Pool startet höchstens so viele Prozesse
+  wie Modelle anstehen.
+- ConstantLiar hatte einen ungültigen verschachtelten Konstruktor; verwendet
+  jetzt ExpectedImprovement als Basis. Alle vier Acquisition-Typen geprüft.
+
+Diese Änderungen liegen auch im Quellcode des Projekts. Das bestehende
+Legacy-ZIP Testing/phaenotyp.zip wurde nicht ersetzt. Für die Extension-Kopie
+benennt build.py bl_info in _legacy_info um; das Manifest liefert die Metadaten.
+
+Dateien und Verwendung
+======================
+phaenotyp-0.4.3-linux_x64.zip: Linux-Testpaket.
+phaenotyp-0.4.3-windows_x64.zip: Windows-x64-Testpaket.
+phaenotyp-0.4.3-macos_arm64.zip: Apple-Silicon-Testpaket.
+PLATTFORMEN.txt: Zuordnung, Upload-Hinweise und Teststatus.
+blender_manifest.toml: Extension-Metadaten und Wheel-Liste.
+wheels/: 32 Wheel-Dateien für 18 Pakete auf drei Plattformen.
+Jedes fertige ZIP enthält genau 18 passende Wheels, keine fremden Architekturen.
+wheel-targets.json: Python-Version und Plattform-Tags für den Download.
+requirements-wheels.txt: festgehaltene Paketversionen für Build-Downloads.
+WHEELS-SHA256SUMS: Prüfsummen der mitgelieferten Wheels.
+SHA256SUMS: Prüfsummen aller drei Plattform-ZIPs.
+
+Alle Plattform-ZIPs neu erstellen, vorhandene Wheels werden dabei geprüft:
+  python3 Extension/build.py
+
+Wheels bei Bedarf erneut von PyPI herunterladen (nur Entwicklungsrechner):
+  python3 Extension/download_wheels.py
+NumPy wird bei diesem Download nur zur Abhängigkeitsauflösung herangezogen
+und anschließend nicht ins Paket kopiert.
+
+Vollständiger automatischer Offline-Test in einem temporären Blender-Profil:
+  python3 Extension/test_offline.py
+Benötigt lokale Socket-Rechte für HTTP und multiprocessing.Manager.
+BLENDER=/pfad/zu/blender kann für die Skripte gesetzt werden.
+
+Manuelle Installation:
+1. Bisherige Phänotyp-Installation deaktivieren und Blender neu starten.
+2. Edit / Preferences / Get Extensions / Install from Disk.
+3. Das zum Rechner passende ZIP aus Extension/ unverändert auswählen und aktivieren.
+4. Kein separater Install-Schritt für Bayes erforderlich.
+5. Fortschritt über die bestehende Funktion öffnen: http://127.0.0.1:8888/.
+Die aktuelle Testversion ist 0.4.3.
+
+Bestandene Prüfungen
+===================
+- Syntaxprüfung aller verpackten Python-Dateien, ZIP-Integrität und Pflichtdateien.
+- Offizieller Blender-Build mit --split-platforms und Manifest-/Archivvalidierung
+  aller drei ZIPs. Gleiche Extension-ID/Version, eindeutige Plattform pro Paket;
+  jeweils genau 18 passende Abhängigkeiten, keine doppelten Paketversionen und
+  kein zusätzliches NumPy. Bytes der Wheels unverändert gegen Quelldateien geprüft.
+- Installation und Aktivierung aus dem ZIP im isolierten Profil, offline,
+  ohne Python-User-Site. Keine Änderungen am normalen Blender-Profil.
+- Bayes, SciPy, scikit-learn und Matplotlib stammen aus dem isolierten
+  Extension-Wheel-Verzeichnis. NumPy stammt weiterhin aus Blender.
+- Fünf suggest/register-Schritte für jeden der vier Acquisition-Typen.
+- Phänotyps eigene suggest_next/register_target-Funktionen und draw_line_png
+  mit einem synthetischen Optimierungsziel geprüft.
+- PNG-Ausgabe, Laden der Node-Gruppe aus setup.blend und Report-JavaScript.
+- Analytisch kontrollierte Kragarmrechnung mit dichtem und dünnbesetztem Solver
+  über echte separate Worker, einschließlich Pickle-Rückweg zum Extension-Paket.
+- Alle drei PyNite-Solver (First order, First order linear und Second order)
+  jeweils mit dichtem und dünnbesetztem Solver geprüft.
+- Vollständiger Phänotyp-Stabrechenweg: Mesh/Member-Setup, Frame-Jobliste,
+  Vorbereitung, Worker, Ergebniseinlesen, Darstellung und HTML-Berichte.
+- HTTP-Antwort bei ausgeschaltetem Online-Zugriff, Bindung nur an localhost,
+  Deaktivieren/Reaktivieren, Wiederverwendung des Ports.
+- Blenders eigene Prüfung zeigt keine Policy-Warnungen für diese Extension.
+
+Grenzen und offene Einreichungspunkte
+====================================
+- Kein vollständiger Durchlauf aller geometrischen Modelle und UI-Abläufe.
+  Bayes wurde mit synthetischem Ziel und den genannten Integrationsfunktionen
+  geprüft, nicht als komplette Optimierung eines Architekturprojekts.
+- Native Funktionstests auf Windows/macOS sowie weitere Blender-/Python-Versionen sind noch offen.
+- setup.blend ist jetzt mit Freigabe des Erstellers vom 04.12.2026 unter
+  CC0-1.0 dokumentiert (ASSET-LICENSE.txt und vollständiger CC0-Text).
+- 32 Wheels für 18 Pakete wurden inventarisiert. 66 Original-Notice-/Lizenz-
+  Dateien und 32 Original-Metadatendateien sind zusätzlich unter LICENSES/
+  lesbar abgelegt. Die Wheel-Dateien selbst bleiben unverändert.
+  THIRD-PARTY-NOTICES.txt ordnet Pakete, Versionen, Quellen und Lizenzpfade zu.
+  Das Manifest nennt die Haupturheber und eingebettete Komponenten.
+  Sorttables Original-Lizenzseite sowie der MIT-Text für Dean Edwards'
+  eingebetteten forEach-Helfer sind beigelegt.
+- Plattformklärung: Matplotlib bringt unter anderem DejaVu-/STIX-Schriften
+  unter Bitstream-Vera/OFL-1.1 mit. Sie sind frei weiterverteilbar, aber nicht
+  CC0. Blender verlangt CC0 für Assets und zugleich unveränderte PyPI-Wheels.
+  Wie die Asset-Regel auf diese Wheel-Ressourcen angewendet wird, wurde nicht
+  verbindlich geklärt. Keine Umdeklaration oder Entfernung fremder Lizenztexte.
+  Weitere enthaltene Wheel-Test-/Bilddateien stehen im Asset-Inventar.
+- Force Distribution wurde in Version 0.4.3 einschließlich Solver, Vorbereitung,
+  Ergebnisauswertung, UI-Optionen und zugehörigen Berichten entfernt.
+  Keine Sonderbehandlung oder Entfernungshinweise für alte Dateistrukturen.
+- PyNite-Upstream fordert eine neuere NumPy-Version; geprüft sind die genannten
+  Phänotyp-Rechenwege mit Blenders NumPy, nicht sämtliche Upstream-Funktionen.
+- Plattformbeschreibung, eigene Vorschaubilder und vollständiger manueller
+  Installationstest vor Einreichung vervollständigen. Blender ID erforderlich;
+  nach dem Upload entscheidet die Moderation über die Freigabe.
+
+Offizielle Grundlagen
+=====================
+https://docs.blender.org/manual/en/5.3/advanced/extensions/getting_started.html
+https://docs.blender.org/manual/ja/5.3/advanced/extensions/python_wheels.html
+https://developer.blender.org/docs/handbook/addons/guidelines/
+https://developer.blender.org/docs/features/extensions/moderation/guidelines/
+https://extensions.blender.org/terms-of-service/

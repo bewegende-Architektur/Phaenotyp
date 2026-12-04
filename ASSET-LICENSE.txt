@@ -1,0 +1,13 @@
+Asset: setup.blend
+SPDX-License-Identifier: CC0-1.0
+
+The creator and rights holder of setup.blend dedicates this file and its
+original contents to the public domain under CC0 1.0 Universal.
+The creator confirmed authorship and authorized this dedication on 2026-12-04.
+
+Full legal text: LICENSES/CC0-1.0.txt
+Canonical text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+This dedication applies only to setup.blend. Phänotyp's Python code remains
+under GPL-3.0-or-later. Third-party code, fonts, libraries and wheels retain
+their respective upstream licenses; see THIRD-PARTY-NOTICES.txt and LICENSES/.

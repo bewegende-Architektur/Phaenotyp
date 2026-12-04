@@ -1,0 +1,41 @@
+Phänotyp 0.4.3 – Plattformpakete für Blender 5.3 / CPython 3.13
+
+Datei                                  Plattform              Teststatus
+phaenotyp-0.4.3-linux_x64.zip            Linux x64              Funktionstest bestanden
+phaenotyp-0.4.3-windows_x64.zip          Windows x64            Paket validiert; nativ testen
+phaenotyp-0.4.3-macos_arm64.zip          macOS Apple Silicon    Paket validiert; nativ testen
+
+Alle drei Pakete enthalten denselben Phänotyp-Code, dieselbe Extension-ID
+"phaenotyp" und dieselbe Version "0.4.3". Nur die Wheels unterscheiden sich.
+Jedes ZIP enthält genau die 18 benötigten Pakete für seine Plattform.
+Blenders NumPy wird weiterverwendet; kein Pip-Installer und kein Download
+von Bibliotheken bei der Nutzung.
+
+Auf Blender Extensions EINEN Eintrag anlegen und die ZIPs als Plattform-Builds
+DERSELBEN Version hochladen. Es werden keine drei separaten Extensions angelegt.
+Die generierten Manifeste kennzeichnen jeweils genau eine Plattform, sodass
+Blenders Get Extensions die zum Rechner passende Variante auswählen kann.
+Die Webseite bietet gegebenenfalls eine Plattformauswahl für direkte Downloads.
+Auf GitHub oder bei Install from Disk die passende Datei selbst auswählen.
+
+Mac: Offizielles Blender 5.x unterstützt ausschließlich Apple Silicon mit
+macOS 13 oder neuer. Intel-Macs benötigen eine ältere Blender-Version;
+diese Pakete sind deshalb kein Angebot für Intel-Macs.
+Windows ARM64 und Linux ARM64 sind ebenfalls nicht Teil dieses Builds.
+
+Alle ZIPs erzeugen: python3 Extension/build.py
+Wheels erneut herunterladen: python3 Extension/download_wheels.py
+Lizenzinventar erneuern: python3 Extension/collect_notices.py
+Funktionstest auf dem jeweiligen Rechner: python3 Extension/test_offline.py
+
+Bei Änderungen an Python-Version oder Abhängigkeiten müssen die passenden
+Wheels und ihre Prüfsummen erneuert und die Plattformtests wiederholt werden.
+Eine reine Python-Änderung nutzt dieselben Wheels und denselben Build-Befehl.
+
+Die Paketvalidierung ersetzt keine Funktionsprüfung auf Windows/macOS.
+Die noch offene Plattformfrage zu Matplotlib-Schriften steht in PRUEFUNG.txt.
+
+Offizielle Grundlagen:
+https://www.blender.org/download/requirements/
+https://docs.blender.org/manual/en/5.0/advanced/extensions/python_wheels.html
+https://docs.blender.org/manual/en/5.2/advanced/command_line/extension_arguments.html

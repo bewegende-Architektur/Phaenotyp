@@ -16,8 +16,8 @@ if TYPE_CHECKING:
     from typing import List, Tuple, Optional
     from numpy import float64
     from numpy.typing import NDArray
-    from Pynite.FEModel3D import FEModel3D
-    from Pynite.Node3D import Node3D
+    from .FEModel3D import FEModel3D
+    from .Node3D import Node3D
 
 
 class Quad3D():

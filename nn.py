@@ -1,7 +1,7 @@
 import bpy
 
 import numpy as np
-from phaenotyp import basics
+from . import basics
 
 def highest_fitness(individuals, name):
 	highest = 0

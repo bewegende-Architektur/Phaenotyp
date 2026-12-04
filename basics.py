@@ -1,19 +1,21 @@
 import bpy
 import bmesh
-from phaenotyp import geometry
+from . import geometry
 from queue import Queue
 from time import time
 from datetime import timedelta
 import traceback
 import uuid
 
-phaenotyp_version = (0,4,2)
+phaenotyp_version = (0,4,3)
 blender_version = (5,0,1)
 
-# if this variable is true, external libaries can be pip installed via the panel in bayesian modeling
-# this is suggested for experienced users only
+# Enable the experimental Bayesian modeling mode.
+# Dependencies are bundled in the Extension ZIP; no runtime installation.
 lab_usage = True
 external_libs_loaded = False
+
+
 
 def check_external_libs():
 	global external_libs_loaded
@@ -284,30 +286,6 @@ def popup_operator(title = "Phaenotyp", lines="", operator=None, text=""):
 		self.layout.operator(operator, text=text)
 	bpy.context.window_manager.popup_menu(draw, title = title)
 
-def force_distribution_info(self, context):
-	'''
-	Create a popup to inform user about force disbribution.
-	'''
-	# inform user when using force_distribution
-	if bpy.context.scene.phaenotyp.calculation_type == "force_distribution":
-		# triangulation
-		if geometry.triangulation() == False:
-			text = ["The selection needs to be triangulated for force distribution.",
-				"Should Phaenotyp try to triangulate the selection?"]
-			popup_operator(lines=text, operator="wm.fix_structure", text="Triangulate")
-			geometry.to_be_fixed = "triangulate"
-
-		else:
-			text = [
-				"Force distribution is a solver for advance users.",
-				"Please make sure, that your structure meets this conditions:",
-				"- the mesh is triangulated",
-				"- the structure is stable (not flat)",
-				"- exactly three vertices are defined as support",
-				"- the supports are not connected with egdes",
-				"- at least one load is defined"
-				]
-			popup(lines = text)
 
 
 # check modifieres in modify or deform

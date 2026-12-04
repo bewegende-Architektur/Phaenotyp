@@ -1,5 +1,5 @@
 import bpy
-from phaenotyp import basics
+from . import basics
 import shutil
 import os.path
 from mathutils import Color, Vector
@@ -495,14 +495,11 @@ def fill_matrix_chromosomes(matrix, len_chromosome):
 	fitness_types = ["volume", "area", "weight", "rise", "span", "cantilever"]
 
 	if phaenotyp.calculation_type != "geometrical":
-		if phaenotyp.calculation_type == "force_distribution":
-			fitness_types.append("average_sigma")
-		if phaenotyp.calculation_type != "force_distribution":
-			fitness_types.append("deflection_members")
-			fitness_types.append("deflection_quads")
-			fitness_types.append("average_sigma_members")
-			fitness_types.append("average_sigmav_quads")
-			fitness_types.append("average_strain_energy")
+		fitness_types.append("deflection_members")
+		fitness_types.append("deflection_quads")
+		fitness_types.append("average_sigma_members")
+		fitness_types.append("average_sigmav_quads")
+		fitness_types.append("average_strain_energy")
 
 	fitness_types.append("weighted")
 
@@ -781,67 +778,6 @@ def append_head(file, report_type, name, unit):
 		text = '<td height="20" width="20" bgcolor="FFFFFF">Quad</td>'
 		file.write(text)
 	
-	elif report_type == "combined":
-		file.write("<a href='axial.html'>axial</a> |\n")
-		file.write("<a href='sigma.html'>sigma</a> |\n")
-		file.write("<a href='height.html'>height</a> |\n")
-		file.write("<a href='wall_thickness.html'>wall_thickness</a> |\n")
-		file.write("<a href='utilization.html'>utilization</a> |\n")
-		file.write("<a href='weight.html'>weight</a> |\n")
-		file.write("<a href='length.html'>length</a>\n")
-
-		file.write("<br>\n")
-		file.write("<br>\n")
-		file.write("</head>\n")
-
-		file.write("\n")
-		file.write("<style>\n")
-		file.write("* {font-family: sans-serif;}\n")
-		file.write("a:link {color: rgb(0, 0, 0); background-color: transparent; text-decoration: None;}\n")
-		file.write("a:visited {color: rgb(0,0,0); background-color: transparent; text-decoration: None;}\n")
-		file.write("a:hover {color: rgb(0,0,0); background-color: transparent; text-decoration: underline;}\n")
-		file.write("a:active {color: rgb(0,0,0); background-color: transparent; text-decoration: underline;}\n")
-		file.write("</style>\n")
-		file.write("\n")
-
-		if unit:
-			file.write("\n")
-			file.write("all values in unit: " + unit)
-			file.write("<br>\n")
-			file.write("<br>\n")
-			file.write("\n")
-		
-		# from https://www.kryogenix.org/
-		# as suggested by smilyface
-		# https://stackoverflow.com/questions/10683712/html-table-sort
-		file.write('<script src="sorttable.js"></script>\n')
-		file.write("\n")
-		
-		# based on the answer of Niente0
-		# https://stackoverflow.com/questions/26053004/copy-whole-html-table-to-clipboard-javascript
-		file.write('<script type="text/javascript">\n')
-		file.write('function copytable(el) {\n')
-		file.write('var urlField = document.getElementById(el)\n')
-		file.write('var range = document.createRange()\n')
-		file.write('range.selectNode(urlField)\n')
-		file.write('window.getSelection().addRange(range)\n')
-		file.write('document.execCommand("copy")\n')
-		file.write('}\n')
-		file.write('</script>\n')
-		file.write("\n")
-		
-		file.write('<a onClick="copytable(')
-		file.write("'stats')")
-		file.write('">copy to clipboard</a>\n')
-		file.write('<br>\n')
-		file.write('<br>\n')
-		
-		file.write('<table class="sortable" id=stats>\n')
-		file.write('<tr class="item">')
-
-		# empty part in the top-left
-		text = '<td height="20" width="20" bgcolor="FFFFFF">Member</td>'
-		file.write(text)
 
 	elif report_type == "chromosomes":
 		file.write("\n")
@@ -1341,51 +1277,6 @@ def report_quads(directory, start, end):
 
 		append_end(file)
 
-# is working like report_frames but for force distribution
-def report_combined(directory, start, end):
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-
-	force_types = {}
-
-	force_types["axial"] = [1, "kN"]
-	force_types["sigma"] = [1, "kN/cm²"]
-
-	force_types["height"] = [1, "cm"]
-	force_types["wall_thickness"] = [1, "cm"]
-	force_types["utilization"] = [1, ""]
-
-	force_types["weight"] = [1, "kg"]
-	force_types["length"] = [1, "cm"]
-
-	for force_type, entries in force_types.items():
-		length = entries[0]
-		unit = entries[1]
-		
-		# create file
-		filename = directory + str(force_type) + ".html"
-		file = open(filename, 'w')
-		len_members = (len(members))
-		frames_len = len(members[list(members)[0]][force_type]) # Was wenn start wo anders?
-
-		# create matrix with length of col and row
-		result_matrix = create_matrix(frames_len, len_members)
-
-		# fill matrix with, result_matrix, forcetype, length and absolute
-		result_matrix, highest, lowest = fill_matrix_frames(result_matrix, force_type, length)
-
-		# append start
-		append_head(file, "combined", force_type, unit)
-
-		names = list(range(start, end+1))
-		append_headlines(file, names, 3)
-
-		# append matrix with or without
-		append_matrix_frames(file, result_matrix, highest, lowest, length)
-
-		append_end(file)
 
 def report_chromosomes(directory):
 	scene = bpy.context.scene
@@ -1404,10 +1295,7 @@ def report_chromosomes(directory):
 
 	# len_fitness_functions
 	if phaenotyp.calculation_type != "geometrical":
-		if phaenotyp.calculation_type == "force_distribution":
-			len_fitness_functions = 9
-		else:
-			len_fitness_functions = 12
+		len_fitness_functions = 12
 	else:
 		len_fitness_functions = 8
 
@@ -1437,8 +1325,7 @@ def report_chromosomes(directory):
 		names.append("deflection_quads")
 		names.append("average_sigma_members")
 		names.append("average_sigmav_quads")
-		if phaenotyp.calculation_type != "force_distribution":
-			names.append("average_strain_energy")
+		names.append("average_strain_energy")
 	names.append("weighted")
 
 	append_headlines(file, names, 3)

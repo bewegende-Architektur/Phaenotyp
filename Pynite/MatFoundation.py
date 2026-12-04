@@ -20,7 +20,7 @@ Notes
 
 import numpy as np
 
-from Pynite.Mesh import RectangleMesh
+from .Mesh import RectangleMesh
 
 
 class MatFoundation(RectangleMesh):

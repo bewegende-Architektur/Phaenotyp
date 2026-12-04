@@ -1,5 +1,5 @@
 import bpy
-from phaenotyp import basics, operators, geometry, calculation
+from . import basics, operators, geometry, calculation
 import numpy as np
 
 def create_indivdual(chromosome, frame):
@@ -71,7 +71,7 @@ def calculate_basis():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 		# calculate frames
 		calculation.calculate_frames(0, 1)
 	
@@ -128,7 +128,7 @@ def calculate_step_st(frame):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 		# calculate frames
 		calculation.calculate_frames(frame, frame+1)
 	
@@ -196,7 +196,7 @@ def make_step_mp(frames):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 		# calculate frames
 		calculation.calculate_frames(start, end)
 		

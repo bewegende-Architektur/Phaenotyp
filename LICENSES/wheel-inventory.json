@@ -1,0 +1,913 @@
+[
+  {
+    "name": "bayesian-optimization",
+    "version": "2.0.4",
+    "wheel": "bayesian_optimization-2.0.4-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "e575c3621d551dc908af43400b48306a8efafe919b43503f0f7364d904ce746b",
+    "license_summary": "MIT",
+    "metadata_author": "Fernando Nogueira",
+    "metadata_file": "LICENSES/wheels/bayesian-optimization-2.0.4/any/METADATA",
+    "upstream": "https://pypi.org/project/bayesian-optimization/2.0.4/",
+    "original_notice_paths": [
+      "bayesian_optimization-2.0.4.dist-info/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/bayesian-optimization-2.0.4/any/bayesian_optimization-2.0.4.dist-info/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "cloudpickle",
+    "version": "3.1.3",
+    "wheel": "cloudpickle-3.1.3-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "1654f4f18e416447210a63c5c25a135d65a292156aa5fa519dfa4baf7726dddb",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "The cloudpickle developer team <cloudpipe@googlegroups.com>",
+    "metadata_file": "LICENSES/wheels/cloudpickle-3.1.3/any/METADATA",
+    "upstream": "https://pypi.org/project/cloudpickle/3.1.3/",
+    "original_notice_paths": [
+      "cloudpickle-3.1.3.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/cloudpickle-3.1.3/any/cloudpickle-3.1.3.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "colorama",
+    "version": "0.4.6",
+    "wheel": "colorama-0.4.6-py2.py3-none-any.whl",
+    "platform": "any",
+    "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "Jonathan Hartley <tartley@tartley.com>",
+    "metadata_file": "LICENSES/wheels/colorama-0.4.6/any/METADATA",
+    "upstream": "https://pypi.org/project/colorama/0.4.6/",
+    "original_notice_paths": [
+      "colorama-0.4.6.dist-info/licenses/LICENSE.txt"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/colorama-0.4.6/any/colorama-0.4.6.dist-info/licenses/LICENSE.txt"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "contourpy",
+    "version": "1.4.0",
+    "wheel": "contourpy-1.4.0-cp313-cp313-macosx_11_0_arm64.whl",
+    "platform": "macos-arm64",
+    "sha256": "196759a3e4db60e1546167e361090ebb6d199aa3aafc9e34ea17a5ac3b23e814",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "Ian Thomas <ianthomas23@gmail.com>",
+    "metadata_file": "LICENSES/wheels/contourpy-1.4.0/macos-arm64/METADATA",
+    "upstream": "https://pypi.org/project/contourpy/1.4.0/",
+    "original_notice_paths": [
+      "contourpy-1.4.0.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/contourpy-1.4.0/macos-arm64/contourpy-1.4.0.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "contourpy",
+    "version": "1.4.0",
+    "wheel": "contourpy-1.4.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "platform": "linux-x64",
+    "sha256": "f1219a8898523cba821085f2da8a1b962cc696325763f09d7f93538ba43b2d70",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "Ian Thomas <ianthomas23@gmail.com>",
+    "metadata_file": "LICENSES/wheels/contourpy-1.4.0/linux-x64/METADATA",
+    "upstream": "https://pypi.org/project/contourpy/1.4.0/",
+    "original_notice_paths": [
+      "contourpy-1.4.0.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/contourpy-1.4.0/linux-x64/contourpy-1.4.0.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "contourpy",
+    "version": "1.4.0",
+    "wheel": "contourpy-1.4.0-cp313-cp313-win_amd64.whl",
+    "platform": "windows-x64",
+    "sha256": "6507a016976a75a15aee47809a34605de6244ccc056e6164bf9fb14b27eecad4",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "Ian Thomas <ianthomas23@gmail.com>",
+    "metadata_file": "LICENSES/wheels/contourpy-1.4.0/windows-x64/METADATA",
+    "upstream": "https://pypi.org/project/contourpy/1.4.0/",
+    "original_notice_paths": [
+      "contourpy-1.4.0.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/contourpy-1.4.0/windows-x64/contourpy-1.4.0.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "cycler",
+    "version": "0.12.1",
+    "wheel": "cycler-0.12.1-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "Thomas A Caswell <matplotlib-users@python.org>",
+    "metadata_file": "LICENSES/wheels/cycler-0.12.1/any/METADATA",
+    "upstream": "https://pypi.org/project/cycler/0.12.1/",
+    "original_notice_paths": [
+      "cycler-0.12.1.dist-info/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/cycler-0.12.1/any/cycler-0.12.1.dist-info/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "fonttools",
+    "version": "4.69.1",
+    "wheel": "fonttools-4.69.1-cp313-cp313-macosx_10_13_universal2.whl",
+    "platform": "macos-universal2",
+    "sha256": "c3b749eb66ee30072e35948cdc1b4653eb7dd8bbc155406acfea65e9579a0e1f",
+    "license_summary": "MIT; additional embedded component licenses in LICENSE.external",
+    "metadata_author": "Just van Rossum",
+    "metadata_file": "LICENSES/wheels/fonttools-4.69.1/macos-universal2/METADATA",
+    "upstream": "https://pypi.org/project/fonttools/4.69.1/",
+    "original_notice_paths": [
+      "fonttools-4.69.1.dist-info/licenses/LICENSE",
+      "fonttools-4.69.1.dist-info/licenses/LICENSE.external"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/fonttools-4.69.1/macos-universal2/fonttools-4.69.1.dist-info/licenses/LICENSE",
+      "LICENSES/wheels/fonttools-4.69.1/macos-universal2/fonttools-4.69.1.dist-info/licenses/LICENSE.external"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "fonttools",
+    "version": "4.69.1",
+    "wheel": "fonttools-4.69.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "platform": "linux-x64",
+    "sha256": "845682da756e7d04f194778a9bdde667f34ab12da9d51068fbc752043d125150",
+    "license_summary": "MIT; additional embedded component licenses in LICENSE.external",
+    "metadata_author": "Just van Rossum",
+    "metadata_file": "LICENSES/wheels/fonttools-4.69.1/linux-x64/METADATA",
+    "upstream": "https://pypi.org/project/fonttools/4.69.1/",
+    "original_notice_paths": [
+      "fonttools-4.69.1.dist-info/licenses/LICENSE",
+      "fonttools-4.69.1.dist-info/licenses/LICENSE.external"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/fonttools-4.69.1/linux-x64/fonttools-4.69.1.dist-info/licenses/LICENSE",
+      "LICENSES/wheels/fonttools-4.69.1/linux-x64/fonttools-4.69.1.dist-info/licenses/LICENSE.external"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "fonttools",
+    "version": "4.69.1",
+    "wheel": "fonttools-4.69.1-cp313-cp313-win_amd64.whl",
+    "platform": "windows-x64",
+    "sha256": "a1dedfe496cf57d0ff5f3874aaa87f618a61062e39d9cb6a8b809b87a8fe2ee9",
+    "license_summary": "MIT; additional embedded component licenses in LICENSE.external",
+    "metadata_author": "Just van Rossum",
+    "metadata_file": "LICENSES/wheels/fonttools-4.69.1/windows-x64/METADATA",
+    "upstream": "https://pypi.org/project/fonttools/4.69.1/",
+    "original_notice_paths": [
+      "fonttools-4.69.1.dist-info/licenses/LICENSE",
+      "fonttools-4.69.1.dist-info/licenses/LICENSE.external"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/fonttools-4.69.1/windows-x64/fonttools-4.69.1.dist-info/licenses/LICENSE",
+      "LICENSES/wheels/fonttools-4.69.1/windows-x64/fonttools-4.69.1.dist-info/licenses/LICENSE.external"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "joblib",
+    "version": "1.6.0",
+    "wheel": "joblib-1.6.0-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "3dbbf9f6e4b592a2357b854608e980fe6390d131d7a82f011a377ef2ebef7aba",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "Gael Varoquaux <gael.varoquaux@normalesup.org>",
+    "metadata_file": "LICENSES/wheels/joblib-1.6.0/any/METADATA",
+    "upstream": "https://pypi.org/project/joblib/1.6.0/",
+    "original_notice_paths": [
+      "joblib-1.6.0.dist-info/licenses/LICENSE.txt"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/joblib-1.6.0/any/joblib-1.6.0.dist-info/licenses/LICENSE.txt"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "kiwisolver",
+    "version": "1.5.1",
+    "wheel": "kiwisolver-1.5.1-cp313-cp313-macosx_11_0_arm64.whl",
+    "platform": "macos-arm64",
+    "sha256": "77a4c8187a5948d7f8795adb765a3c7b553d07d86d88e43038fc32fc1fb9a3f3",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "The Nucleic Development Team <sccolbert@gmail.com>",
+    "metadata_file": "LICENSES/wheels/kiwisolver-1.5.1/macos-arm64/METADATA",
+    "upstream": "https://pypi.org/project/kiwisolver/1.5.1/",
+    "original_notice_paths": [
+      "kiwisolver-1.5.1.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/kiwisolver-1.5.1/macos-arm64/kiwisolver-1.5.1.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "kiwisolver",
+    "version": "1.5.1",
+    "wheel": "kiwisolver-1.5.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "platform": "linux-x64",
+    "sha256": "74ad5c3dad54a4641b4c28cd15ded70899d04459c6c7aeacafea716be97cce6d",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "The Nucleic Development Team <sccolbert@gmail.com>",
+    "metadata_file": "LICENSES/wheels/kiwisolver-1.5.1/linux-x64/METADATA",
+    "upstream": "https://pypi.org/project/kiwisolver/1.5.1/",
+    "original_notice_paths": [
+      "kiwisolver-1.5.1.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/kiwisolver-1.5.1/linux-x64/kiwisolver-1.5.1.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "kiwisolver",
+    "version": "1.5.1",
+    "wheel": "kiwisolver-1.5.1-cp313-cp313-win_amd64.whl",
+    "platform": "windows-x64",
+    "sha256": "dc23390afe9f4ef9ac3bcc72a03a56eebbde03f4c571a32cb38f859cff9a6524",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "The Nucleic Development Team <sccolbert@gmail.com>",
+    "metadata_file": "LICENSES/wheels/kiwisolver-1.5.1/windows-x64/METADATA",
+    "upstream": "https://pypi.org/project/kiwisolver/1.5.1/",
+    "original_notice_paths": [
+      "kiwisolver-1.5.1.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/kiwisolver-1.5.1/windows-x64/kiwisolver-1.5.1.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "matplotlib",
+    "version": "3.11.2",
+    "wheel": "matplotlib-3.11.2-cp313-cp313-macosx_11_0_arm64.whl",
+    "platform": "macos-arm64",
+    "sha256": "2a8285cea8ef4d92aa041d1c33788bcae82248503300f93f1ca2136b9049452f",
+    "license_summary": "Matplotlib license; additional font, style and native-library licenses",
+    "metadata_author": "John D. Hunter, Michael Droettboom",
+    "metadata_file": "LICENSES/wheels/matplotlib-3.11.2/macos-arm64/METADATA",
+    "upstream": "https://pypi.org/project/matplotlib/3.11.2/",
+    "original_notice_paths": [
+      "matplotlib-3.11.2.dist-info/LICENSE",
+      "matplotlib/mpl-data/fonts/ttf/LICENSE_STIX",
+      "matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/matplotlib-3.11.2/macos-arm64/matplotlib-3.11.2.dist-info/LICENSE",
+      "LICENSES/wheels/matplotlib-3.11.2/macos-arm64/matplotlib/mpl-data/fonts/ttf/LICENSE_STIX",
+      "LICENSES/wheels/matplotlib-3.11.2/macos-arm64/matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU"
+    ],
+    "bundled_asset_paths": [
+      "matplotlib/mpl-data/images/hand.svg",
+      "matplotlib/mpl-data/images/matplotlib_large.png",
+      "matplotlib/mpl-data/images/matplotlib.svg",
+      "matplotlib/mpl-data/images/subplots_large.png",
+      "matplotlib/mpl-data/images/subplots.svg",
+      "matplotlib/mpl-data/images/home.svg",
+      "matplotlib/mpl-data/images/zoom_to_rect.png",
+      "matplotlib/mpl-data/images/back-symbolic.svg",
+      "matplotlib/mpl-data/images/zoom_to_rect_large.png",
+      "matplotlib/mpl-data/images/move.svg",
+      "matplotlib/mpl-data/images/zoom_to_rect-symbolic.svg",
+      "matplotlib/mpl-data/images/filesave.png",
+      "matplotlib/mpl-data/images/home-symbolic.svg",
+      "matplotlib/mpl-data/images/filesave.svg",
+      "matplotlib/mpl-data/images/qt4_editor_options_large.png",
+      "matplotlib/mpl-data/images/forward-symbolic.svg",
+      "matplotlib/mpl-data/images/move.png",
+      "matplotlib/mpl-data/images/filesave-symbolic.svg",
+      "matplotlib/mpl-data/images/filesave_large.png",
+      "matplotlib/mpl-data/images/subplots-symbolic.svg",
+      "matplotlib/mpl-data/images/home_large.png",
+      "matplotlib/mpl-data/images/zoom_to_rect.svg",
+      "matplotlib/mpl-data/images/home.png",
+      "matplotlib/mpl-data/images/subplots.png",
+      "matplotlib/mpl-data/images/matplotlib.png",
+      "matplotlib/mpl-data/images/hand.png",
+      "matplotlib/mpl-data/images/move_large.png",
+      "matplotlib/mpl-data/images/qt4_editor_options.svg",
+      "matplotlib/mpl-data/images/forward_large.png",
+      "matplotlib/mpl-data/images/back.svg",
+      "matplotlib/mpl-data/images/help.png",
+      "matplotlib/mpl-data/images/forward.png",
+      "matplotlib/mpl-data/images/help_large.png",
+      "matplotlib/mpl-data/images/move-symbolic.svg",
+      "matplotlib/mpl-data/images/help-symbolic.svg",
+      "matplotlib/mpl-data/images/forward.svg",
+      "matplotlib/mpl-data/images/back_large.png",
+      "matplotlib/mpl-data/images/help.svg",
+      "matplotlib/mpl-data/images/back.png",
+      "matplotlib/mpl-data/images/qt4_editor_options.png",
+      "matplotlib/mpl-data/sample_data/Minduka_Present_Blue_Pack.png",
+      "matplotlib/mpl-data/sample_data/logo2.png",
+      "matplotlib/mpl-data/sample_data/grace_hopper.jpg",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/LastResortHE-Regular.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmb10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneral.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmss10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmmi10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizOneSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-BoldItalic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizOneSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-BoldOblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralItalic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-BoldOblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniBolIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFiveSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmex10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmtt10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmr10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizTwoSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFourSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralBolIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizTwoSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmti10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansDisplay.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFourSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUni.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-Oblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerifDisplay.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizThreeSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-Italic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-Oblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizThreeSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmsy10.ttf"
+    ]
+  },
+  {
+    "name": "matplotlib",
+    "version": "3.11.2",
+    "wheel": "matplotlib-3.11.2-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "platform": "linux-x64",
+    "sha256": "1944895967f87c84c9b4bad29a707b31f5b36df4a3a2339ea1f8ea3ce5105539",
+    "license_summary": "Matplotlib license; additional font, style and native-library licenses",
+    "metadata_author": "John D. Hunter, Michael Droettboom",
+    "metadata_file": "LICENSES/wheels/matplotlib-3.11.2/linux-x64/METADATA",
+    "upstream": "https://pypi.org/project/matplotlib/3.11.2/",
+    "original_notice_paths": [
+      "matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU",
+      "matplotlib/mpl-data/fonts/ttf/LICENSE_STIX",
+      "matplotlib-3.11.2.dist-info/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/matplotlib-3.11.2/linux-x64/matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU",
+      "LICENSES/wheels/matplotlib-3.11.2/linux-x64/matplotlib/mpl-data/fonts/ttf/LICENSE_STIX",
+      "LICENSES/wheels/matplotlib-3.11.2/linux-x64/matplotlib-3.11.2.dist-info/LICENSE"
+    ],
+    "bundled_asset_paths": [
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-BoldOblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-Oblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansDisplay.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-BoldOblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-Oblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-BoldItalic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-Italic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerifDisplay.ttf",
+      "matplotlib/mpl-data/fonts/ttf/LastResortHE-Regular.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneral.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralBolIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralItalic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUni.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniBolIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFiveSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFourSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFourSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizOneSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizOneSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizThreeSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizThreeSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizTwoSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizTwoSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmb10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmex10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmmi10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmr10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmss10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmsy10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmti10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmtt10.ttf",
+      "matplotlib/mpl-data/images/back-symbolic.svg",
+      "matplotlib/mpl-data/images/back.png",
+      "matplotlib/mpl-data/images/back.svg",
+      "matplotlib/mpl-data/images/back_large.png",
+      "matplotlib/mpl-data/images/filesave-symbolic.svg",
+      "matplotlib/mpl-data/images/filesave.png",
+      "matplotlib/mpl-data/images/filesave.svg",
+      "matplotlib/mpl-data/images/filesave_large.png",
+      "matplotlib/mpl-data/images/forward-symbolic.svg",
+      "matplotlib/mpl-data/images/forward.png",
+      "matplotlib/mpl-data/images/forward.svg",
+      "matplotlib/mpl-data/images/forward_large.png",
+      "matplotlib/mpl-data/images/hand.png",
+      "matplotlib/mpl-data/images/hand.svg",
+      "matplotlib/mpl-data/images/help-symbolic.svg",
+      "matplotlib/mpl-data/images/help.png",
+      "matplotlib/mpl-data/images/help.svg",
+      "matplotlib/mpl-data/images/help_large.png",
+      "matplotlib/mpl-data/images/home-symbolic.svg",
+      "matplotlib/mpl-data/images/home.png",
+      "matplotlib/mpl-data/images/home.svg",
+      "matplotlib/mpl-data/images/home_large.png",
+      "matplotlib/mpl-data/images/matplotlib.png",
+      "matplotlib/mpl-data/images/matplotlib.svg",
+      "matplotlib/mpl-data/images/matplotlib_large.png",
+      "matplotlib/mpl-data/images/move-symbolic.svg",
+      "matplotlib/mpl-data/images/move.png",
+      "matplotlib/mpl-data/images/move.svg",
+      "matplotlib/mpl-data/images/move_large.png",
+      "matplotlib/mpl-data/images/qt4_editor_options.png",
+      "matplotlib/mpl-data/images/qt4_editor_options.svg",
+      "matplotlib/mpl-data/images/qt4_editor_options_large.png",
+      "matplotlib/mpl-data/images/subplots-symbolic.svg",
+      "matplotlib/mpl-data/images/subplots.png",
+      "matplotlib/mpl-data/images/subplots.svg",
+      "matplotlib/mpl-data/images/subplots_large.png",
+      "matplotlib/mpl-data/images/zoom_to_rect-symbolic.svg",
+      "matplotlib/mpl-data/images/zoom_to_rect.png",
+      "matplotlib/mpl-data/images/zoom_to_rect.svg",
+      "matplotlib/mpl-data/images/zoom_to_rect_large.png",
+      "matplotlib/mpl-data/sample_data/Minduka_Present_Blue_Pack.png",
+      "matplotlib/mpl-data/sample_data/grace_hopper.jpg",
+      "matplotlib/mpl-data/sample_data/logo2.png"
+    ]
+  },
+  {
+    "name": "matplotlib",
+    "version": "3.11.2",
+    "wheel": "matplotlib-3.11.2-cp313-cp313-win_amd64.whl",
+    "platform": "windows-x64",
+    "sha256": "bc067c462a86f0e57bf52fc6e058d90171a5420007dac00c46e90153050c69a7",
+    "license_summary": "Matplotlib license; additional font, style and native-library licenses",
+    "metadata_author": "John D. Hunter, Michael Droettboom",
+    "metadata_file": "LICENSES/wheels/matplotlib-3.11.2/windows-x64/METADATA",
+    "upstream": "https://pypi.org/project/matplotlib/3.11.2/",
+    "original_notice_paths": [
+      "matplotlib-3.11.2.dist-info/LICENSE",
+      "matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU",
+      "matplotlib/mpl-data/fonts/ttf/LICENSE_STIX"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/matplotlib-3.11.2/windows-x64/matplotlib-3.11.2.dist-info/LICENSE",
+      "LICENSES/wheels/matplotlib-3.11.2/windows-x64/matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU",
+      "LICENSES/wheels/matplotlib-3.11.2/windows-x64/matplotlib/mpl-data/fonts/ttf/LICENSE_STIX"
+    ],
+    "bundled_asset_paths": [
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-BoldOblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans-Oblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSans.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansDisplay.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-BoldOblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono-Oblique.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSansMono.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-Bold.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-BoldItalic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif-Italic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerif.ttf",
+      "matplotlib/mpl-data/fonts/ttf/DejaVuSerifDisplay.ttf",
+      "matplotlib/mpl-data/fonts/ttf/LastResortHE-Regular.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneral.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralBolIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXGeneralItalic.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUni.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniBolIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXNonUniIta.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFiveSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFourSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizFourSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizOneSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizOneSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizThreeSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizThreeSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizTwoSymBol.ttf",
+      "matplotlib/mpl-data/fonts/ttf/STIXSizTwoSymReg.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmb10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmex10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmmi10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmr10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmss10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmsy10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmti10.ttf",
+      "matplotlib/mpl-data/fonts/ttf/cmtt10.ttf",
+      "matplotlib/mpl-data/images/back-symbolic.svg",
+      "matplotlib/mpl-data/images/back.png",
+      "matplotlib/mpl-data/images/back.svg",
+      "matplotlib/mpl-data/images/back_large.png",
+      "matplotlib/mpl-data/images/filesave-symbolic.svg",
+      "matplotlib/mpl-data/images/filesave.png",
+      "matplotlib/mpl-data/images/filesave.svg",
+      "matplotlib/mpl-data/images/filesave_large.png",
+      "matplotlib/mpl-data/images/forward-symbolic.svg",
+      "matplotlib/mpl-data/images/forward.png",
+      "matplotlib/mpl-data/images/forward.svg",
+      "matplotlib/mpl-data/images/forward_large.png",
+      "matplotlib/mpl-data/images/hand.png",
+      "matplotlib/mpl-data/images/hand.svg",
+      "matplotlib/mpl-data/images/help-symbolic.svg",
+      "matplotlib/mpl-data/images/help.png",
+      "matplotlib/mpl-data/images/help.svg",
+      "matplotlib/mpl-data/images/help_large.png",
+      "matplotlib/mpl-data/images/home-symbolic.svg",
+      "matplotlib/mpl-data/images/home.png",
+      "matplotlib/mpl-data/images/home.svg",
+      "matplotlib/mpl-data/images/home_large.png",
+      "matplotlib/mpl-data/images/matplotlib.png",
+      "matplotlib/mpl-data/images/matplotlib.svg",
+      "matplotlib/mpl-data/images/matplotlib_large.png",
+      "matplotlib/mpl-data/images/move-symbolic.svg",
+      "matplotlib/mpl-data/images/move.png",
+      "matplotlib/mpl-data/images/move.svg",
+      "matplotlib/mpl-data/images/move_large.png",
+      "matplotlib/mpl-data/images/qt4_editor_options.png",
+      "matplotlib/mpl-data/images/qt4_editor_options.svg",
+      "matplotlib/mpl-data/images/qt4_editor_options_large.png",
+      "matplotlib/mpl-data/images/subplots-symbolic.svg",
+      "matplotlib/mpl-data/images/subplots.png",
+      "matplotlib/mpl-data/images/subplots.svg",
+      "matplotlib/mpl-data/images/subplots_large.png",
+      "matplotlib/mpl-data/images/zoom_to_rect-symbolic.svg",
+      "matplotlib/mpl-data/images/zoom_to_rect.png",
+      "matplotlib/mpl-data/images/zoom_to_rect.svg",
+      "matplotlib/mpl-data/images/zoom_to_rect_large.png",
+      "matplotlib/mpl-data/sample_data/Minduka_Present_Blue_Pack.png",
+      "matplotlib/mpl-data/sample_data/grace_hopper.jpg",
+      "matplotlib/mpl-data/sample_data/logo2.png"
+    ]
+  },
+  {
+    "name": "narwhals",
+    "version": "2.30.0",
+    "wheel": "narwhals-2.30.0-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "b46b33de7b34d75af41bfcb1e1c4cebf9f0426e2c5d1a72a88e57adae9ffefba",
+    "license_summary": "MIT",
+    "metadata_author": "Marco Gorelli",
+    "metadata_file": "LICENSES/wheels/narwhals-2.30.0/any/METADATA",
+    "upstream": "https://pypi.org/project/narwhals/2.30.0/",
+    "original_notice_paths": [
+      "narwhals-2.30.0.dist-info/licenses/LICENSE.md"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/narwhals-2.30.0/any/narwhals-2.30.0.dist-info/licenses/LICENSE.md"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "packaging",
+    "version": "26.4",
+    "wheel": "packaging-26.4-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+    "license_summary": "Apache-2.0 OR BSD-2-Clause",
+    "metadata_author": "Donald Stufft <donald@stufft.io>",
+    "metadata_file": "LICENSES/wheels/packaging-26.4/any/METADATA",
+    "upstream": "https://pypi.org/project/packaging/26.4/",
+    "original_notice_paths": [
+      "packaging-26.4.dist-info/licenses/LICENSE",
+      "packaging-26.4.dist-info/licenses/LICENSE.APACHE",
+      "packaging-26.4.dist-info/licenses/LICENSE.BSD"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/packaging-26.4/any/packaging-26.4.dist-info/licenses/LICENSE",
+      "LICENSES/wheels/packaging-26.4/any/packaging-26.4.dist-info/licenses/LICENSE.APACHE",
+      "LICENSES/wheels/packaging-26.4/any/packaging-26.4.dist-info/licenses/LICENSE.BSD"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "pillow",
+    "version": "13.0.0",
+    "wheel": "pillow-13.0.0-cp313-cp313-macosx_11_0_arm64.whl",
+    "platform": "macos-arm64",
+    "sha256": "f11a3c1358bb3c68012a7b1f41b223c3db9f7bfde90b481df028cfe1c3363313",
+    "license_summary": "MIT-CMU; additional bundled native-library licenses",
+    "metadata_author": "Jeffrey 'Alex' Clark <aclark@aclark.net>",
+    "metadata_file": "LICENSES/wheels/pillow-13.0.0/macos-arm64/METADATA",
+    "upstream": "https://pypi.org/project/pillow/13.0.0/",
+    "original_notice_paths": [
+      "pillow-13.0.0.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/pillow-13.0.0/macos-arm64/pillow-13.0.0.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "pillow",
+    "version": "13.0.0",
+    "wheel": "pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "platform": "linux-x64",
+    "sha256": "5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582",
+    "license_summary": "MIT-CMU; additional bundled native-library licenses",
+    "metadata_author": "Jeffrey 'Alex' Clark <aclark@aclark.net>",
+    "metadata_file": "LICENSES/wheels/pillow-13.0.0/linux-x64/METADATA",
+    "upstream": "https://pypi.org/project/pillow/13.0.0/",
+    "original_notice_paths": [
+      "pillow-13.0.0.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/pillow-13.0.0/linux-x64/pillow-13.0.0.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "pillow",
+    "version": "13.0.0",
+    "wheel": "pillow-13.0.0-cp313-cp313-win_amd64.whl",
+    "platform": "windows-x64",
+    "sha256": "9dda0788a9932776a75d8bcc020076edc308ce2508b51f6739a45e3158b3fc42",
+    "license_summary": "MIT-CMU; additional bundled native-library licenses",
+    "metadata_author": "Jeffrey 'Alex' Clark <aclark@aclark.net>",
+    "metadata_file": "LICENSES/wheels/pillow-13.0.0/windows-x64/METADATA",
+    "upstream": "https://pypi.org/project/pillow/13.0.0/",
+    "original_notice_paths": [
+      "pillow-13.0.0.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/pillow-13.0.0/windows-x64/pillow-13.0.0.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "pyparsing",
+    "version": "3.3.3",
+    "wheel": "pyparsing-3.3.3-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "ece8c00a69cf01b45d0b1dedabb469c90d8caf996d4fda40f147627a122849a4",
+    "license_summary": "MIT",
+    "metadata_author": "Paul McGuire <ptmcg.gm+pyparsing@gmail.com>",
+    "metadata_file": "LICENSES/wheels/pyparsing-3.3.3/any/METADATA",
+    "upstream": "https://pypi.org/project/pyparsing/3.3.3/",
+    "original_notice_paths": [
+      "pyparsing-3.3.3.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/pyparsing-3.3.3/any/pyparsing-3.3.3.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "python-dateutil",
+    "version": "4.0.0",
+    "wheel": "python_dateutil-4.0.0-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "Gustavo Niemeyer <gustavo@niemeyer.net>",
+    "metadata_file": "LICENSES/wheels/python-dateutil-4.0.0/any/METADATA",
+    "upstream": "https://pypi.org/project/python-dateutil/4.0.0/",
+    "original_notice_paths": [
+      "python_dateutil-4.0.0.dist-info/licenses/AUTHORS.md",
+      "python_dateutil-4.0.0.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/python-dateutil-4.0.0/any/python_dateutil-4.0.0.dist-info/licenses/AUTHORS.md",
+      "LICENSES/wheels/python-dateutil-4.0.0/any/python_dateutil-4.0.0.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "scikit-learn",
+    "version": "1.9.1",
+    "wheel": "scikit_learn-1.9.1-cp313-cp313-macosx_12_0_arm64.whl",
+    "platform": "macos-arm64",
+    "sha256": "61cd968ab831a76d0ecbaf0347ab2270268716da28f94fd022497e3d6f205f13",
+    "license_summary": "BSD-3-Clause; additional bundled component licenses",
+    "metadata_author": "See original license notices for copyright holders",
+    "metadata_file": "LICENSES/wheels/scikit-learn-1.9.1/macos-arm64/METADATA",
+    "upstream": "https://pypi.org/project/scikit-learn/1.9.1/",
+    "original_notice_paths": [
+      "scikit_learn-1.9.1.dist-info/licenses/COPYING",
+      "sklearn/externals/array_api_compat/LICENSE",
+      "sklearn/externals/array_api_extra/LICENSE",
+      "sklearn/svm/src/liblinear/COPYRIGHT"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/scikit-learn-1.9.1/macos-arm64/scikit_learn-1.9.1.dist-info/licenses/COPYING",
+      "LICENSES/wheels/scikit-learn-1.9.1/macos-arm64/sklearn/externals/array_api_compat/LICENSE",
+      "LICENSES/wheels/scikit-learn-1.9.1/macos-arm64/sklearn/externals/array_api_extra/LICENSE",
+      "LICENSES/wheels/scikit-learn-1.9.1/macos-arm64/sklearn/svm/src/liblinear/COPYRIGHT"
+    ],
+    "bundled_asset_paths": [
+      "sklearn/datasets/images/china.jpg",
+      "sklearn/datasets/images/flower.jpg"
+    ]
+  },
+  {
+    "name": "scikit-learn",
+    "version": "1.9.1",
+    "wheel": "scikit_learn-1.9.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "platform": "linux-x64",
+    "sha256": "55e79d6e9b0923f1a978179822bd43d7f5543f45e970a00fe861f43486380aba",
+    "license_summary": "BSD-3-Clause; additional bundled component licenses",
+    "metadata_author": "See original license notices for copyright holders",
+    "metadata_file": "LICENSES/wheels/scikit-learn-1.9.1/linux-x64/METADATA",
+    "upstream": "https://pypi.org/project/scikit-learn/1.9.1/",
+    "original_notice_paths": [
+      "sklearn/externals/array_api_compat/LICENSE",
+      "sklearn/externals/array_api_extra/LICENSE",
+      "sklearn/svm/src/liblinear/COPYRIGHT",
+      "scikit_learn-1.9.1.dist-info/licenses/COPYING"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/scikit-learn-1.9.1/linux-x64/sklearn/externals/array_api_compat/LICENSE",
+      "LICENSES/wheels/scikit-learn-1.9.1/linux-x64/sklearn/externals/array_api_extra/LICENSE",
+      "LICENSES/wheels/scikit-learn-1.9.1/linux-x64/sklearn/svm/src/liblinear/COPYRIGHT",
+      "LICENSES/wheels/scikit-learn-1.9.1/linux-x64/scikit_learn-1.9.1.dist-info/licenses/COPYING"
+    ],
+    "bundled_asset_paths": [
+      "sklearn/datasets/images/china.jpg",
+      "sklearn/datasets/images/flower.jpg"
+    ]
+  },
+  {
+    "name": "scikit-learn",
+    "version": "1.9.1",
+    "wheel": "scikit_learn-1.9.1-cp313-cp313-win_amd64.whl",
+    "platform": "windows-x64",
+    "sha256": "2070f271e5375dc42c6bb93b461ab1c0aa5841d4009267e0cfd95a39dca94a43",
+    "license_summary": "BSD-3-Clause; additional bundled component licenses",
+    "metadata_author": "See original license notices for copyright holders",
+    "metadata_file": "LICENSES/wheels/scikit-learn-1.9.1/windows-x64/METADATA",
+    "upstream": "https://pypi.org/project/scikit-learn/1.9.1/",
+    "original_notice_paths": [
+      "scikit_learn-1.9.1.dist-info/licenses/COPYING",
+      "sklearn/externals/array_api_compat/LICENSE",
+      "sklearn/externals/array_api_extra/LICENSE",
+      "sklearn/svm/src/liblinear/COPYRIGHT"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/scikit-learn-1.9.1/windows-x64/scikit_learn-1.9.1.dist-info/licenses/COPYING",
+      "LICENSES/wheels/scikit-learn-1.9.1/windows-x64/sklearn/externals/array_api_compat/LICENSE",
+      "LICENSES/wheels/scikit-learn-1.9.1/windows-x64/sklearn/externals/array_api_extra/LICENSE",
+      "LICENSES/wheels/scikit-learn-1.9.1/windows-x64/sklearn/svm/src/liblinear/COPYRIGHT"
+    ],
+    "bundled_asset_paths": [
+      "sklearn/datasets/images/china.jpg",
+      "sklearn/datasets/images/flower.jpg"
+    ]
+  },
+  {
+    "name": "scipy",
+    "version": "1.18.1",
+    "wheel": "scipy-1.18.1-cp313-cp313-macosx_12_0_arm64.whl",
+    "platform": "macos-arm64",
+    "sha256": "e6fb6a55cc0ba97b59a1f288fb86dc6fce8bdfc0fffcbfd015e3a954bf2a2d93",
+    "license_summary": "BSD-3-Clause; bundled libraries include GCC Runtime Library Exception",
+    "metadata_author": "See original license notices for copyright holders",
+    "metadata_file": "LICENSES/wheels/scipy-1.18.1/macos-arm64/METADATA",
+    "upstream": "https://pypi.org/project/scipy/1.18.1/",
+    "original_notice_paths": [
+      "scipy/integrate/LICENSE_DOP",
+      "scipy/_lib/_uarray/LICENSE",
+      "scipy/fft/_duccfft/LICENSE.md",
+      "scipy/spatial/qhull_src/COPYING_QHULL.txt",
+      "scipy-1.18.1.dist-info/LICENSE.txt"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/scipy-1.18.1/macos-arm64/scipy/integrate/LICENSE_DOP",
+      "LICENSES/wheels/scipy-1.18.1/macos-arm64/scipy/_lib/_uarray/LICENSE",
+      "LICENSES/wheels/scipy-1.18.1/macos-arm64/scipy/fft/_duccfft/LICENSE.md",
+      "LICENSES/wheels/scipy-1.18.1/macos-arm64/scipy/spatial/qhull_src/COPYING_QHULL.txt",
+      "LICENSES/wheels/scipy-1.18.1/macos-arm64/scipy-1.18.1.dist-info/LICENSE.txt"
+    ],
+    "bundled_asset_paths": [
+      "scipy/ndimage/tests/dots.png"
+    ]
+  },
+  {
+    "name": "scipy",
+    "version": "1.18.1",
+    "wheel": "scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "platform": "linux-x64",
+    "sha256": "fdaf5ea890a6183d0565f51a61799d67081bd5b1cf03c5f4b3fd3732108625c9",
+    "license_summary": "BSD-3-Clause; bundled libraries include GCC Runtime Library Exception",
+    "metadata_author": "See original license notices for copyright holders",
+    "metadata_file": "LICENSES/wheels/scipy-1.18.1/linux-x64/METADATA",
+    "upstream": "https://pypi.org/project/scipy/1.18.1/",
+    "original_notice_paths": [
+      "scipy/_lib/_uarray/LICENSE",
+      "scipy/fft/_duccfft/LICENSE.md",
+      "scipy/integrate/LICENSE_DOP",
+      "scipy/spatial/qhull_src/COPYING_QHULL.txt",
+      "scipy-1.18.1.dist-info/LICENSE.txt"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/scipy-1.18.1/linux-x64/scipy/_lib/_uarray/LICENSE",
+      "LICENSES/wheels/scipy-1.18.1/linux-x64/scipy/fft/_duccfft/LICENSE.md",
+      "LICENSES/wheels/scipy-1.18.1/linux-x64/scipy/integrate/LICENSE_DOP",
+      "LICENSES/wheels/scipy-1.18.1/linux-x64/scipy/spatial/qhull_src/COPYING_QHULL.txt",
+      "LICENSES/wheels/scipy-1.18.1/linux-x64/scipy-1.18.1.dist-info/LICENSE.txt"
+    ],
+    "bundled_asset_paths": [
+      "scipy/ndimage/tests/dots.png"
+    ]
+  },
+  {
+    "name": "scipy",
+    "version": "1.18.1",
+    "wheel": "scipy-1.18.1-cp313-cp313-win_amd64.whl",
+    "platform": "windows-x64",
+    "sha256": "559ed65f60c1af5a03f3912605a1b5114f522c7c32fb23c3376ae8f03219fe28",
+    "license_summary": "BSD-3-Clause; bundled libraries include GCC Runtime Library Exception",
+    "metadata_author": "See original license notices for copyright holders",
+    "metadata_file": "LICENSES/wheels/scipy-1.18.1/windows-x64/METADATA",
+    "upstream": "https://pypi.org/project/scipy/1.18.1/",
+    "original_notice_paths": [
+      "scipy/fft/_duccfft/LICENSE.md",
+      "scipy/integrate/LICENSE_DOP",
+      "scipy/spatial/qhull_src/COPYING_QHULL.txt",
+      "scipy/_lib/_uarray/LICENSE",
+      "scipy-1.18.1.dist-info/LICENSE.txt"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/scipy-1.18.1/windows-x64/scipy/fft/_duccfft/LICENSE.md",
+      "LICENSES/wheels/scipy-1.18.1/windows-x64/scipy/integrate/LICENSE_DOP",
+      "LICENSES/wheels/scipy-1.18.1/windows-x64/scipy/spatial/qhull_src/COPYING_QHULL.txt",
+      "LICENSES/wheels/scipy-1.18.1/windows-x64/scipy/_lib/_uarray/LICENSE",
+      "LICENSES/wheels/scipy-1.18.1/windows-x64/scipy-1.18.1.dist-info/LICENSE.txt"
+    ],
+    "bundled_asset_paths": [
+      "scipy/ndimage/tests/dots.png"
+    ]
+  },
+  {
+    "name": "threadpoolctl",
+    "version": "3.8.0",
+    "wheel": "threadpoolctl-3.8.0-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "f1b49c82704d50f13ffae019c727b0fa4f6791a58f48f06a09c45face1be66da",
+    "license_summary": "BSD-3-Clause",
+    "metadata_author": "Thomas Moreau <thomas.moreau.2010@gmail.com>",
+    "metadata_file": "LICENSES/wheels/threadpoolctl-3.8.0/any/METADATA",
+    "upstream": "https://pypi.org/project/threadpoolctl/3.8.0/",
+    "original_notice_paths": [
+      "threadpoolctl-3.8.0.dist-info/licenses/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/threadpoolctl-3.8.0/any/threadpoolctl-3.8.0.dist-info/licenses/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
+    "name": "tzdata",
+    "version": "2026.6",
+    "wheel": "tzdata-2026.6-py2.py3-none-any.whl",
+    "platform": "any",
+    "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+    "license_summary": "Apache-2.0; IANA time-zone data notices",
+    "metadata_author": "Python Software Foundation",
+    "metadata_file": "LICENSES/wheels/tzdata-2026.6/any/METADATA",
+    "upstream": "https://pypi.org/project/tzdata/2026.6/",
+    "original_notice_paths": [
+      "tzdata-2026.6.dist-info/licenses/LICENSE",
+      "tzdata-2026.6.dist-info/licenses/licenses/LICENSE_APACHE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/tzdata-2026.6/any/tzdata-2026.6.dist-info/licenses/LICENSE",
+      "LICENSES/wheels/tzdata-2026.6/any/tzdata-2026.6.dist-info/licenses/licenses/LICENSE_APACHE"
+    ],
+    "bundled_asset_paths": []
+  }
+]

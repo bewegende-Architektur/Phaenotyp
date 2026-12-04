@@ -1,11 +1,11 @@
 from __future__ import annotations # Allows more recent type hints features
 from typing import Dict, List, Literal, Tuple, Union, TYPE_CHECKING
-from Pynite.Member3D import Member3D
+from .Member3D import Member3D
 
 if TYPE_CHECKING:
 
-    from Pynite.Node3D import Node3D
-    from Pynite.FEModel3D import FEModel3D
+    from .Node3D import Node3D
+    from .FEModel3D import FEModel3D
     import numpy.typing as npt
     from numpy import float64
     from numpy.typing import NDArray

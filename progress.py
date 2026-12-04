@@ -6,18 +6,16 @@ import socket
 from threading import Thread
 from time import time, strftime, sleep, localtime, gmtime
 import webbrowser
-from phaenotyp import basics
+from . import basics
 
 class http:
 	active = False
 	server = None
 	address = None
 	
-	start = b'''\
-	HTTP/1.1 200 OK
-
-	<html>
-	'''
+	start = (b"HTTP/1.0 200 OK\r\n"
+	         b"Content-Type: text/html; charset=utf-8\r\n"
+	         b"Connection: close\r\n\r\n<html>")
 
 	refresh = b'''\
 	<meta http-equiv="refresh" content="1">
@@ -47,9 +45,8 @@ class http:
 	
 	@staticmethod
 	def show_address():
-		text = '<p>You can access this side in your local network via:<br>'
+		text = '<p>Progress is available on this computer only:<br>'
 		text += http.address + '</p>'
-		text += 'Make sure the port is open.</p>'
 		text += '<br>'
 		
 		return text.encode()
@@ -85,15 +82,11 @@ class http:
 
 	@staticmethod
 	def setup():
+		http.close()
+		listen_socket = None
 		try:
-			host, port = '', 8888
-			
-			# only to get ip
-			import socket
-			listen_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-			listen_socket.connect(("8.8.8.8", 8888))
-			http.address = str(listen_socket.getsockname()[0]) + ":" + str(port)
-			listen_socket.close()
+			host, port = '127.0.0.1', 8888
+			http.address = host + ":" + str(port)
 			
 			# start to access local or in network
 			listen_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -102,20 +95,33 @@ class http:
 			listen_socket.setblocking(0)
 			listen_socket.listen(1)			
 			http.server = listen_socket
+			http.active = True
+			return True
 		except Exception:
+			if listen_socket is not None:
+				listen_socket.close()
 			basics.log_exception("webinterface setup failed")
+			return False
+
+	@staticmethod
+	def close():
+		http.active = False
+		if http.server is not None:
+			http.server.close()
+			http.server = None
 	
 	@staticmethod
 	def hosting():
+		client_connection = None
 		try:
 			listen_socket = http.server
 			
 			# show http
 			client_connection, client_address = listen_socket.accept()
+			client_connection.settimeout(0.5)
 			request_data = client_connection.recv(1024)
 
 			# looks like this is necessary with threading?
-			client_connection.send(b'HTTP/1.0 200 OK')
 			client_connection.sendall(http.start)
 			client_connection.sendall(http.refresh)
 			client_connection.sendall(http.style)
@@ -140,10 +146,14 @@ class http:
 			# show terminal
 			client_connection.sendall(http.show_terminal())
 			
-			client_connection.close()
+		except BlockingIOError:
+			pass  # No browser request waiting on this timer tick.
 		except Exception:
 			basics.log_exception("webinterface hosting failed")
+		finally:
+			if client_connection is not None:
+				client_connection.close()
 def run():
-	http.active = True
 	bpy.ops.wm.phaenotyp_webinterface()
-	webbrowser.open("http://127.0.0.1:8888/")
+	if http.active:
+		webbrowser.open("http://127.0.0.1:8888/")

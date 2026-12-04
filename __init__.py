@@ -3,7 +3,7 @@ bl_info = {
 	"name": "Phänotyp",
 	"description": "Genetic algorithm for architectural structures",
 	"author": "bewegende Architektur e.U. and Karl Deix",
-	"version": (0,4,2),
+	"version": (0,4,3),
 	"blender": (5,3,0),
 	"location": "3D View > Tools",
 }
@@ -19,7 +19,7 @@ from bpy.props import IntProperty, FloatProperty, BoolProperty, StringProperty, 
 from bpy.types import Panel, Menu, Operator, PropertyGroup, UIList
 from bpy.app.handlers import persistent
 
-from phaenotyp import basics, panel, operators, material, geometry, calculation, ga, report, progress
+from . import basics, panel, operators, material, geometry, calculation, ga, report, progress
 
 # pass infos to basics to keep control of used version
 # the phaenotyp_version is stored in saved files
@@ -116,20 +116,23 @@ class phaenotyp_webinterface(bpy.types.Operator):
 				progress.http.hosting()
 			
 			else:
+				self.cancel(context)
 				return {'CANCELLED'}
 
 		return {'PASS_THROUGH'}
 
 	def execute(self, context):
+		if not progress.http.setup():
+			self.report({'ERROR'}, "Could not start progress server on 127.0.0.1:8888")
+			return {'CANCELLED'}
 		wm = context.window_manager
 		self._timer = wm.event_timer_add(0.1, window=context.window)
-		
-		progress.http.setup()
 		
 		wm.modal_handler_add(self)
 		return {'RUNNING_MODAL'}
 
 	def cancel(self, context):
+		progress.http.close()
 		wm = context.window_manager
 		wm.event_timer_remove(self._timer)
 		
@@ -263,15 +266,13 @@ class phaenotyp_properties(PropertyGroup):
 			name = "calculation_type",
 			description = "Calculation types",
 			items = [
-					("-", "-", ""),
-					("geometrical", "Geometrical", ""),
-					("force_distribution", "Force distribution", ""),
-					("first_order", "First order (choose this if unsure)", ""),
-					("first_order_linear", "First order linear", ""),
-					("second_order", "Second order", "")
-					],
+				("-", "-", ""),
+				("geometrical", "Geometrical", ""),
+				("first_order", "First order (choose this if unsure)", ""),
+				("first_order_linear", "First order linear", ""),
+				("second_order", "Second order", ""),
+			],
 			default = "-",
-			update = basics.force_distribution_info
 			)
 
 		type_of_joints: EnumProperty(
@@ -1083,16 +1084,6 @@ class phaenotyp_properties(PropertyGroup):
 		viz_show_quads: BoolProperty(name = 'viz_show_quads', default = True, update = geometry.hide_reveal)
 		viz_show_stresslines: BoolProperty(name = 'viz_show_stresslines', default = True, update = geometry.hide_reveal)
 
-		forces_fd: EnumProperty(
-			name = "forces_fd",
-			description = "Force types",
-			items = [
-						("sigma", "Sigma", ""),
-						("axial", "Axial", ""),
-						("utilization", "Utilization", "")
-					],
-			update = geometry.viz_update
-			)
 
 		forces_pn: EnumProperty(
 			name = "forces_pn",
@@ -1199,14 +1190,6 @@ class phaenotyp_properties(PropertyGroup):
 			)
 	
 	if "optimization":
-		optimization_fd: EnumProperty(
-			name = "optimization",
-			description = "Enables sectional optimization after each frame",
-			items = [
-						("none", "Members none", ""),
-						("approximate", "Members approximate", "")
-					]
-			)
 
 		optimization_pn: EnumProperty(
 			name = "optimization",
@@ -1258,21 +1241,6 @@ class phaenotyp_properties(PropertyGroup):
 					]
 			)
 		
-		selection_key_fd: EnumProperty(
-			name = "selection_key_fd",
-			description = "Key for selection",
-			items = [
-						("id", "id", ""),
-						("height", "Height", ""),
-						("wall_thickness", "Wall thickness", ""),
-						("weight", "weight", ""),
-						("length", "length", ""),
-						("sigma", "Sigma", ""),
-						("axial", "Axial", ""),
-						("utilization", "Utilization", "")
-					],
-			default = "height"
-			)
 
 		selection_key_pn: EnumProperty(
 			name = "selection_key_pn",
@@ -1825,17 +1793,6 @@ class WM_OT_optimize_members(Operator):
 		operators.optimize_members()
 		return {"FINISHED"}
 
-class WM_OT_optimize_approximate(Operator):
-	'''
-	Is calling optimize_approximate from the module called operators.
-	'''
-	bl_label = "optimize_approximate"
-	bl_idname = "wm.optimize_approximate"
-	bl_description = "Approximate sectional performance (force distribution)"
-	
-	def execute(self, context):
-		operators.optimize_approximate()
-		return {"FINISHED"}
 
 class WM_OT_optimize_quads_approximate(Operator):
 	'''
@@ -1928,19 +1885,6 @@ class WM_OT_gd_start(Operator):
 		operators.gd_start()
 		return {"FINISHED"}
 
-class WM_OT_bm_install(Operator):
-	'''
-	Is calling bm_install from the module called operators.
-	Check out further info in there.
-	'''
-	bl_label = "bm_install"
-	bl_idname = "wm.bm_install"
-	bl_description = "Install external libs (can take a few minutes)"
-
-	def execute(self, context):
-		operators.bm_install()
-		return {"FINISHED"}
-		
 class WM_OT_bm_start(Operator):
 	'''
 	Is calling bm_start from the module called operators.
@@ -1978,8 +1922,7 @@ class WM_OT_stop_jobs(Operator):
 		basics.jobs = []
 		
 		# stop webserver
-		if progress.http.active == True:
-			progress.http.active = False
+		progress.http.close()
 		
 		if len(basics.jobs) == 0:
 			basics.is_running_jobs = False
@@ -2103,18 +2046,6 @@ class WM_OT_report_quads(Operator):
 		operators.report_quads()
 		return {"FINISHED"}
 		
-class WM_OT_report_combined(Operator):
-	'''
-	Is calling report_combined from the module called operators.
-	Check out further info in there.
-	'''
-	bl_label = "report_combined"
-	bl_idname = "wm.report_combined"
-	bl_description = "Generate report as html-format"
-
-	def execute(self, context):
-		operators.report_combined()
-		return {"FINISHED"}
 
 class WM_OT_report_chromosomes(Operator):
 	'''
@@ -2492,7 +2423,6 @@ classes = (
 	WM_OT_calculate_animation,
 
 	WM_OT_optimize_members,
-	WM_OT_optimize_approximate,
 	WM_OT_optimize_quads_approximate,
 	WM_OT_optimize_quads_utilization,
 	WM_OT_decimate,
@@ -2501,7 +2431,6 @@ classes = (
 	WM_OT_bf_start,
 	WM_OT_ga_start,
 	WM_OT_gd_start,
-	WM_OT_bm_install,
 	WM_OT_bm_start,
 	
 	WM_OT_run_web,
@@ -2516,7 +2445,6 @@ classes = (
 	WM_OT_report_members,
 	WM_OT_report_frames,
 	WM_OT_report_quads,
-	WM_OT_report_combined,
 	WM_OT_report_chromosomes,
 	WM_OT_report_tree,
 	
@@ -2598,6 +2526,8 @@ def undo(scene):
 			operators.reset()
 			bpy.ops.ed.undo_push()
 
+_terminal_draw_handle = None
+
 def register():
 	'''
 	Register all blender specific stuff.
@@ -2639,12 +2569,18 @@ def register():
 	bpy.utils.register_class(phaenotyp_webinterface)
 
 	# terminal
-	bpy.types.SpaceView3D.draw_handler_add(phaenotyp_terminal, (None, None), 'WINDOW', 'POST_PIXEL')
+	global _terminal_draw_handle
+	_terminal_draw_handle = bpy.types.SpaceView3D.draw_handler_add(phaenotyp_terminal, (None, None), 'WINDOW', 'POST_PIXEL')
 	
 def unregister():
 	'''
 	Unregister all blender specific stuff.
 	'''
+	global _terminal_draw_handle
+	progress.http.close()
+	if _terminal_draw_handle is not None:
+		bpy.types.SpaceView3D.draw_handler_remove(_terminal_draw_handle, 'WINDOW')
+		_terminal_draw_handle = None
 	from bpy.utils import unregister_class
 	for cls in reversed(classes):
 		unregister_class(cls)

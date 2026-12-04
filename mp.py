@@ -1,22 +1,13 @@
 # coding-utf8
-from multiprocessing import Manager, Value, cpu_count, Pool
-from numpy import array, empty, append, poly1d, polyfit, linalg, zeros, intersect1d
-from math import sqrt
-from math import tanh
+from multiprocessing import Manager, cpu_count, Pool
 
 import sys
 from time import time
 from datetime import timedelta
 
-# import python from parent directory like pointed out here:
-# https://stackoverflow.com/questions/714063/importing-modules-from-parent-folder
-import os
-import sys
-import inspect
-currentdir = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
-parentdir = os.path.dirname(currentdir)
-sys.path.insert(0, parentdir)
+# This standalone worker already has its script directory on sys.path.
 from Pynite import FEModel3D
+from model_io import load_models
 
 import pickle
 import gc
@@ -34,6 +25,8 @@ directory_blend = sys.argv[1]
 path_import = directory_blend + "/Phaenotyp-export_mp.p"
 scipy_available = sys.argv[2]
 calculation_type = sys.argv[3]
+if calculation_type not in {"first_order", "first_order_linear", "second_order"}:
+	raise ValueError("Unsupported calculation type: " + calculation_type)
 
 # start timer
 start_time = time()
@@ -54,7 +47,7 @@ def worker_scipy_available(requested):
 def import_models():
 	# get models stored as dict with frame as key
 	file = open(path_import, 'rb')
-	imported_models = pickle.load(file)
+	imported_models = load_models(file, "Pynite")
 	file.close()
 
 	return imported_models
@@ -101,68 +94,6 @@ def run_fea_pn(scipy_available, calculation_type, feas, model, frame):
 	print_data(text)
 	sys.stdout.flush()
 
-def run_fea_fd(feas, model, frame):
-	# based on:
-	# Oliver Natt
-	# Physik mit Python
-	# Simulationen, Visualisierungen und Animationen von Anfang an
-	# 1. Auflage, Springer Spektrum, 2020
-	# https://pyph.de/1/1/index.php?name=code&kap=5&pgm=4
-
-	# start time
-	start_time = time()
-
-	# amount of dimensions
-	dim = 3
-
-	points_array = model[0]
-	supports_ids = model[1]
-	edges_array = model[2]
-	forces_array = model[3]
-
-	# amount of points, edges, supports, verts
-	n_points_array = points_array.shape[0]
-	n_edges_array = edges_array.shape[0]
-	n_supports = len(supports_ids)
-	n_verts = n_points_array - n_supports
-	n_equation = n_verts * dim
-
-	# create list of indicies
-	verts_id = list(set(range(n_points_array)) - set(supports_ids))
-
-	def vector(vertices, edge):
-		v_0, v_1 = edges_array[edge]
-		if vertices == v_0:
-			vec = points_array[v_1] - points_array[v_0]
-		else:
-			vec = points_array[v_0] - points_array[v_1]
-		return vec / linalg.norm(vec)
-
-
-	# create equation
-	model = zeros((n_equation, n_equation))
-	for id, edge in enumerate(edges_array):
-		for k in intersect1d(edge, verts_id):
-			n = verts_id.index(k)
-			model[n * dim:(n + 1) * dim, id] = vector(k, id)
-
-	# Löse das Gleichungssystem A @ F = -forces_array nach den Kräften F.
-	b = -forces_array[verts_id].reshape(-1)
-	F = linalg.solve(model, b)
-
-	# Berechne die äußeren Kräfte.
-	for id, edge in enumerate(edges_array):
-		for k in intersect1d(edge, supports_ids):
-			forces_array[k] -= F[id] * vector(k, id)
-
-	feas[str(frame)] = F
-	
-	# get duration
-	elapsed = time() - start_time
-	text = calculation_type + " calculation for frame " + str(frame) + " done"
-	text +=  " | " + str(timedelta(seconds=elapsed))
-	print_data(text)
-	sys.stdout.flush()
 
 def mp_pool():
 	global scipy_available
@@ -170,7 +101,7 @@ def mp_pool():
 	manager = Manager() # needed for mp
 	feas = manager.dict() # is saving all calculations by frame
 
-	cores = cpu_count()
+	cores = min(cpu_count(), max(1, len(imported_models)))
 	'''
 	text = "rendering with " + str(cores) + " cores."
 	print_data(text)
@@ -180,14 +111,8 @@ def mp_pool():
 	results = []
 
 	# for PyNite
-	if calculation_type != "force_distribution":
-		for frame, model in imported_models.items():
-			results.append(pool.apply_async(run_fea_pn, args=(scipy_available, calculation_type, feas, model, frame,)))
-
-	# for force distribution
-	else:
-		for frame, model in imported_models.items():
-			results.append(pool.apply_async(run_fea_fd, args=(feas, model, frame,)))
+	for frame, model in imported_models.items():
+		results.append(pool.apply_async(run_fea_pn, args=(scipy_available, calculation_type, feas, model, frame,)))
 
 	pool.close()
 	try:

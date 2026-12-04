@@ -7,11 +7,11 @@ import warnings
 from numpy import array, atleast_2d, zeros, subtract, matmul, divide, seterr, nanmax, asarray, isfinite
 from numpy.linalg import solve, norm, LinAlgError
 
-from Pynite.LoadCombo import LoadCombo
+from .LoadCombo import LoadCombo
 
 if TYPE_CHECKING:
     from typing import List, Tuple
-    from Pynite.FEModel3D import FEModel3D
+    from .FEModel3D import FEModel3D
     from numpy import float64
     from numpy.typing import NDArray
     from scipy.sparse import lil_matrix

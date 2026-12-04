@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
     from typing import List, Dict, Tuple
-    from Pynite.Quad3D import Quad3D
-    from Pynite.Plate3D import Plate3D
+    from .Quad3D import Quad3D
+    from .Plate3D import Plate3D
     import matplotlib.figure
 
 
@@ -852,9 +852,9 @@ class ShearWall():
         renderer_backend = renderer_backend.lower()
 
         if renderer_backend == 'pyvista':
-            from Pynite.Rendering import Renderer
+            from .Rendering import Renderer
         elif renderer_backend == 'vtk':
-            from Pynite.Visualization import Renderer
+            from .Visualization import Renderer
         else:
             raise ValueError("renderer_backend must be either 'vtk' or 'pyvista'.")
 

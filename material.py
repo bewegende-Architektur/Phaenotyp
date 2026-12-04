@@ -111,8 +111,7 @@ current = {}
 
 def initialize_member(phaenotyp):
 	"""Refresh member inputs from scene properties for both panel and operators."""
-	profile_type = ("round_hollow" if phaenotyp.calculation_type == "force_distribution"
-		else phaenotyp.profile_type)
+	profile_type = phaenotyp.profile_type
 	current["profile_type"] = profile_type
 	current["height"] = phaenotyp.height
 	current["width"] = phaenotyp.height if profile_type.startswith("round_") else phaenotyp.width

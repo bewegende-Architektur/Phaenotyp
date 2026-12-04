@@ -1,7 +1,7 @@
 import bpy
 import bmesh
 from math import sqrt, radians, degrees, pi, atan2
-from phaenotyp import basics, operators, material
+from . import basics, operators, material
 from mathutils import Color, Vector, Matrix
 import os
 
@@ -79,41 +79,7 @@ def amount_of_doubles():
 	
 	return amount
 		
-def triangulation():
-	'''
-	The function is iterating trough all faces and checks the amount of vertices.
-	This function is only working for triangulated faces and not edges.
-	:return triangulated: Bool True of triangulated or False if not.
-	'''
-	# get selected faces
-	obj = bpy.context.active_object
-	mode = bpy.context.object.mode
-	bpy.ops.object.mode_set(mode = 'OBJECT')
-	triangulated = True
-	for face in obj.data.polygons:
-		# check triangulation
-		if len(face.vertices) != 3:
-			# set False, if one face is not tri
-			triangulated = False
 
-	# go back to previous mode
-	bpy.ops.object.mode_set(mode = mode)
-	return triangulated
-
-def amount_of_selected_faces():
-	'''
-	Is iterating trough all faces and check if the selction is True.
-	:return selected_faces: The amount of selected faces as integer.
-	'''
-	obj = bpy.context.active_object
-	bpy.ops.object.mode_set(mode = 'OBJECT')
-	selected_faces = []
-	for face in obj.data.polygons:
-		# collect all selected faces
-		if face.select == True:
-			selected_faces.append(face)
-
-	return len(selected_faces)
 
 def parts():
 	'''
@@ -172,21 +138,6 @@ def parts():
 	
 	return parts
 
-def delete_selected_faces():
-	'''
-	Is handling the mode-switch and deletes all selected faces.
-	'''
-	obj = bpy.context.active_object
-	bpy.ops.object.mode_set(mode='OBJECT')
-	selected_faces = []
-	for face in obj.data.polygons:
-		# collect all selected faces
-		if face.select == True:
-			selected_faces.append(face)
-
-	bpy.ops.object.mode_set(mode = 'EDIT')
-	#support_ids = selected_faces[0].vertices
-	bpy.ops.mesh.delete(type='EDGE_FACE')
 
 def volume(mesh):
 	'''
@@ -532,10 +483,7 @@ def create_members(structure_obj, members):
 	len_verts = 0
 
 	for id, member in members.items():
-		if phaenotyp.calculation_type != "force_distribution":
-			member["mesh_vertex_ids"] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-		else:
-			member["mesh_vertex_ids"] = [0, 0]
+		member["mesh_vertex_ids"] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 		id = int(id)
 
@@ -548,44 +496,28 @@ def create_members(structure_obj, members):
 		vertex_1_co = mat @ structure_obj_vertices[vertex_1_id].co
 
 		# create vertices
-		if phaenotyp.calculation_type != "force_distribution":
-			for i in range(11):
-				pos = (vertex_0_co*(i) + vertex_1_co*(10-i))*0.1
+		for i in range(11):
+			pos = (vertex_0_co*(i) + vertex_1_co*(10-i))*0.1
 
-				v = Vector(pos)
-				verts.append(v)
+			v = Vector(pos)
+			verts.append(v)
 
-				member["mesh_vertex_ids"][i] = len_verts+i
+			member["mesh_vertex_ids"][i] = len_verts+i
 
-			# add edges
-			edges.append([0 + len_verts, 1 + len_verts])
-			edges.append([1 + len_verts, 2 + len_verts])
-			edges.append([2 + len_verts, 3 + len_verts])
-			edges.append([3 + len_verts, 4 + len_verts])
-			edges.append([4 + len_verts, 5 + len_verts])
-			edges.append([5 + len_verts, 6 + len_verts])
-			edges.append([6 + len_verts, 7 + len_verts])
-			edges.append([7 + len_verts, 8 + len_verts])
-			edges.append([8 + len_verts, 9 + len_verts])
-			edges.append([9 + len_verts, 10 + len_verts])
+		# add edges
+		edges.append([0 + len_verts, 1 + len_verts])
+		edges.append([1 + len_verts, 2 + len_verts])
+		edges.append([2 + len_verts, 3 + len_verts])
+		edges.append([3 + len_verts, 4 + len_verts])
+		edges.append([4 + len_verts, 5 + len_verts])
+		edges.append([5 + len_verts, 6 + len_verts])
+		edges.append([6 + len_verts, 7 + len_verts])
+		edges.append([7 + len_verts, 8 + len_verts])
+		edges.append([8 + len_verts, 9 + len_verts])
+		edges.append([9 + len_verts, 10 + len_verts])
 
-			# update counter
-			len_verts += 11
-
-		else:
-			v_0 = Vector(vertex_0_co)
-			verts.append(v_0)
-			member["mesh_vertex_ids"][0] = len_verts
-
-			v_1 = Vector(vertex_1_co)
-			verts.append(v_1)
-			member["mesh_vertex_ids"][1] = len_verts+1
-
-			# add edges
-			edges.append([0 + len_verts, 1 + len_verts])
-
-			# update counter
-			len_verts += 2
+		# update counter
+		len_verts += 11
 
 	mesh.from_pydata(verts, edges, faces)
 
@@ -678,78 +610,69 @@ def create_members(structure_obj, members):
 		width = member["width"][str(frame)]
 		angle_value = member["angle"][str(frame)]
 
-		# FD uses pipes only; no profile/orientation/angle data needed		
-		if phaenotyp.calculation_type == "force_distribution":
+		profile_type = member["profile_type"]
+		if profile_type in ["round_hollow", "round_solid"]:
+			# set 0.0 to define as pipe in gn
 			type_group.add(vertex_ids, 0.0, 'REPLACE')
-			height_group.add(vertex_ids, height * 0.01, 'REPLACE')
-			width_group.add(vertex_ids, height * 0.01, 'REPLACE')
-			angle_group.add(vertex_ids, 0.0, 'REPLACE')
-		
-		# for Pynite
+
+		if profile_type in ["rect_hollow", "rect_solid", "large_steel_hollow"]:
+			# set 0.1 to define as pipe in gn
+			type_group.add(vertex_ids, 0.1, 'REPLACE')
+				
+		if profile_type == "standard_profile":
+			# set 0.32 to define as standard profile in gn
+			type_group.add(vertex_ids, 0.2, 'REPLACE')
+				
+		# pass height and width
+		height_group.add(vertex_ids, height * 0.01, 'REPLACE')
+		width_group.add(vertex_ids, width * 0.01, 'REPLACE')
+			
+		# claculate angle depending on the normal
+		if member["orientation"] == "normal":
+			vertex_0 = structure_obj_vertices[member["vertex_0_id"]]
+			vertex_1 = structure_obj_vertices[member["vertex_1_id"]]
+
+			# Kante
+			v_0 = structure_obj.matrix_world @ vertex_0.co
+			v_1 = structure_obj.matrix_world @ vertex_1.co
+
+			# Normale
+			n_0 = structure_obj.matrix_world.to_3x3() @ vertex_0.normal
+			n_1 = structure_obj.matrix_world.to_3x3() @ vertex_1.normal
+			avg_normal = (n_0 + n_1).normalized()
+
+			# Tangente entlang der Kante
+			tangent = (v_1 - v_0).normalized()
+
+			# Fallback-Achse für Aufbau lokalen Systems (globale Z)
+			fallback = Vector((0, 0, 1))
+
+			# Sicherstellen, dass Kreuzprodukt funktioniert (nicht parallel)
+			if abs(tangent.dot(fallback)) > 0.99:
+				fallback = Vector((0, 1, 0))
+
+			# Lokales Koordinatensystem (x, y, z): garantiert rechtshändig
+			z_axis = tangent
+			x_axis = fallback.cross(z_axis).normalized()
+			y_axis = z_axis.cross(x_axis).normalized()
+
+			# Matrix Welt → Lokales Profilkoordinatensystem
+			local_matrix = Matrix((x_axis, y_axis, z_axis)).transposed()
+
+			# Transformiere avg_normal in lokalen Raum
+			local_vec = local_matrix.inverted() @ avg_normal
+
+			# Jetzt kommt's: atan2(y, x) gibt den Winkel **im lokalen Koordinatensystem**
+			angle = degrees(atan2(-local_vec.y, local_vec.x)) % 360
+
+			# Optional angle offset
+			angle = angle + angle_value
+			angle = angle * 0.001
+				
 		else:
-			profile_type = member["profile_type"]		
-			if profile_type in ["round_hollow", "round_solid"]:
-				# set 0.0 to define as pipe in gn
-				type_group.add(vertex_ids, 0.0, 'REPLACE')
-
-			if profile_type in ["rect_hollow", "rect_solid", "large_steel_hollow"]:
-				# set 0.1 to define as pipe in gn
-				type_group.add(vertex_ids, 0.1, 'REPLACE')
-				
-			if profile_type == "standard_profile":
-				# set 0.32 to define as standard profile in gn
-				type_group.add(vertex_ids, 0.2, 'REPLACE')
-				
-			# pass height and width
-			height_group.add(vertex_ids, height * 0.01, 'REPLACE')
-			width_group.add(vertex_ids, width * 0.01, 'REPLACE')
+			angle = angle_value * 0.001
 			
-			# claculate angle depending on the normal
-			if member["orientation"] == "normal":
-				vertex_0 = structure_obj_vertices[member["vertex_0_id"]]
-				vertex_1 = structure_obj_vertices[member["vertex_1_id"]]
-
-				# Kante
-				v_0 = structure_obj.matrix_world @ vertex_0.co
-				v_1 = structure_obj.matrix_world @ vertex_1.co
-
-				# Normale
-				n_0 = structure_obj.matrix_world.to_3x3() @ vertex_0.normal
-				n_1 = structure_obj.matrix_world.to_3x3() @ vertex_1.normal
-				avg_normal = (n_0 + n_1).normalized()
-
-				# Tangente entlang der Kante
-				tangent = (v_1 - v_0).normalized()
-
-				# Fallback-Achse für Aufbau lokalen Systems (globale Z)
-				fallback = Vector((0, 0, 1))
-
-				# Sicherstellen, dass Kreuzprodukt funktioniert (nicht parallel)
-				if abs(tangent.dot(fallback)) > 0.99:
-					fallback = Vector((0, 1, 0))
-
-				# Lokales Koordinatensystem (x, y, z): garantiert rechtshändig
-				z_axis = tangent
-				x_axis = fallback.cross(z_axis).normalized()
-				y_axis = z_axis.cross(x_axis).normalized()
-
-				# Matrix Welt → Lokales Profilkoordinatensystem
-				local_matrix = Matrix((x_axis, y_axis, z_axis)).transposed()
-
-				# Transformiere avg_normal in lokalen Raum
-				local_vec = local_matrix.inverted() @ avg_normal
-
-				# Jetzt kommt's: atan2(y, x) gibt den Winkel **im lokalen Koordinatensystem**
-				angle = degrees(atan2(-local_vec.y, local_vec.x)) % 360
-
-				# Optional angle offset
-				angle = angle + angle_value
-				angle = angle * 0.001
-				
-			else:
-				angle = angle_value * 0.001
-			
-			angle_group.add(vertex_ids, angle, 'REPLACE')			
+		angle_group.add(vertex_ids, angle, 'REPLACE')
 
 def create_quads(structure_obj, quads):
 	scene = bpy.context.scene
@@ -1131,162 +1054,145 @@ def update_geometry_pre():
 
 		# copy properties if not set by optimization
 		# or the user changed the frame during optimization
-		if calculation_type == "force_distribution":
-			if str(frame) not in member["height"]:
-				member["height"][str(frame)] = member["height_first"]
-				member["wall_thickness"][str(frame)] = member["wall_thickness_first"]
+		if str(frame) not in member["height"]:
+			member["height"][str(frame)] = member["height_first"]
+			member["width"][str(frame)] = member["width_first"]
+			member["wall_thickness"][str(frame)] = member["wall_thickness_first"]
+			member["profile"][str(frame)] = member["profile_first"]
+			member["angle"][str(frame)] = member["angle_first"]
 
+		# update material (like updated when passed from gui in material.py)
+		profile_type = member["profile_type"]
+
+		if profile_type == "round_hollow":
 			diameter = member["height"][str(frame)]
 			wall_thickness = member["wall_thickness"][str(frame)]
 			Di = diameter - wall_thickness*2
 
+			# moment of inertia, 32.9376 cm⁴
 			member["Iy"][str(frame)] = pi * (diameter**4 - Di**4)/64
 			member["Iz"][str(frame)] = member["Iy"][str(frame)]
+				
+			# torsional constant, 65.875 cm⁴
 			member["J"][str(frame)] = pi * (diameter**4 - Di**4)/32
+				
+			# cross-sectional area, 8,64 cm²
 			member["A"][str(frame)] = ((pi * (diameter*0.5)**2) - (pi * (Di*0.5)**2))
+				
+			# weight of profile, 6.78 kg/m
 			member["weight_A"][str(frame)] =  member["A"][str(frame)] * member["rho"] * 0.1
 
-			member["ir"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
-		else:
-			if str(frame) not in member["height"]:
-				member["height"][str(frame)] = member["height_first"]
-				member["width"][str(frame)] = member["width_first"]
-				member["wall_thickness"][str(frame)] = member["wall_thickness_first"]
-				member["profile"][str(frame)] = member["profile_first"]
-				member["angle"][str(frame)] = member["angle_first"]
-					
-			# update material (like updated when passed from gui in material.py)
-			profile_type = member["profile_type"]
-			
-			if profile_type == "round_hollow":
-				diameter = member["height"][str(frame)]
-				wall_thickness = member["wall_thickness"][str(frame)]
-				Di = diameter - wall_thickness*2
+			member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
+			member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
 				
-				# moment of inertia, 32.9376 cm⁴
-				member["Iy"][str(frame)] = pi * (diameter**4 - Di**4)/64
-				member["Iz"][str(frame)] = member["Iy"][str(frame)]
+		if profile_type == "round_solid":
+			diameter = member["height"][str(frame)]
+			wall_thickness = member["wall_thickness"][str(frame)]
 				
-				# torsional constant, 65.875 cm⁴
-				member["J"][str(frame)] = pi * (diameter**4 - Di**4)/32
-				
-				# cross-sectional area, 8,64 cm²
-				member["A"][str(frame)] = ((pi * (diameter*0.5)**2) - (pi * (Di*0.5)**2))
-				
-				# weight of profile, 6.78 kg/m
-				member["weight_A"][str(frame)] =  member["A"][str(frame)] * member["rho"] * 0.1
-
-				member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
-				member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
-				
-			if profile_type == "round_solid":
-				diameter = member["height"][str(frame)]
-				wall_thickness = member["wall_thickness"][str(frame)]
-				
-				member["Iy"][str(frame)] = pi * (diameter**4)/64
-				member["Iz"][str(frame)] = member["Iy"][str(frame)]
-				member["J"][str(frame)] = pi * (diameter**4)/32
-				member["A"][str(frame)] = ((pi * (diameter*0.5)**2))
-				member["weight_A"][str(frame)] =  member["A"][str(frame)] * member["rho"] * 0.1
-				member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
-				member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
+			member["Iy"][str(frame)] = pi * (diameter**4)/64
+			member["Iz"][str(frame)] = member["Iy"][str(frame)]
+			member["J"][str(frame)] = pi * (diameter**4)/32
+			member["A"][str(frame)] = ((pi * (diameter*0.5)**2))
+			member["weight_A"][str(frame)] =  member["A"][str(frame)] * member["rho"] * 0.1
+			member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
+			member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
 						
-			if profile_type == "rect_hollow":
-				height = member["height"][str(frame)]
-				width = member["width"][str(frame)]
-				t = member["wall_thickness"][str(frame)]
+		if profile_type == "rect_hollow":
+			height = member["height"][str(frame)]
+			width = member["width"][str(frame)]
+			t = member["wall_thickness"][str(frame)]
 				
-				# Innenmaße
-				height_i = height - 2 * t
-				width_i = width - 2 * t
+			# Innenmaße
+			height_i = height - 2 * t
+			width_i = width - 2 * t
 
-				# Flächenträgheitsmomente
-				member["Iy"][str(frame)] = (height * width**3 - height_i * width_i**3) / 12
-				member["Iz"][str(frame)] = (width * height**3 - width_i * height_i**3) / 12
+			# Flächenträgheitsmomente
+			member["Iy"][str(frame)] = (height * width**3 - height_i * width_i**3) / 12
+			member["Iz"][str(frame)] = (width * height**3 - width_i * height_i**3) / 12
 
-				# Dünnwandige Näherung mit Mittellinienmaßen, wie in material.update().
-				h_m = height - t
-				b_m = width - t
-				A_m = h_m * b_m
-				member["J"][str(frame)] = 2 * t * A_m**2 / (h_m + b_m)
+			# Dünnwandige Näherung mit Mittellinienmaßen, wie in material.update().
+			h_m = height - t
+			b_m = width - t
+			A_m = h_m * b_m
+			member["J"][str(frame)] = 2 * t * A_m**2 / (h_m + b_m)
 
-				# Querschnittsfläche
-				member["A"][str(frame)] = height * width - height_i * width_i
+			# Querschnittsfläche
+			member["A"][str(frame)] = height * width - height_i * width_i
 
-				# Gewicht
-				member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1
+			# Gewicht
+			member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1
 
-				# Radius of gyration
-				member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
-				member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
+			# Radius of gyration
+			member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
+			member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
 					
-			if profile_type == "rect_solid":
-				height = member["height"][str(frame)]      # Breite (z-Richtung)
-				width = member["width"][str(frame)]        # Höhe (y-Richtung)
+		if profile_type == "rect_solid":
+			height = member["height"][str(frame)]      # Breite (z-Richtung)
+			width = member["width"][str(frame)]        # Höhe (y-Richtung)
 				
-				# Flächenträgheitsmomente
-				member["Iy"][str(frame)] = (width * height**3) / 12  # um z-Achse
-				member["Iz"][str(frame)] = (height * width**3) / 12  # um y-Achse
+			# Flächenträgheitsmomente
+			member["Iy"][str(frame)] = (width * height**3) / 12  # um z-Achse
+			member["Iz"][str(frame)] = (height * width**3) / 12  # um y-Achse
 
-				# Vollrechteck-Näherung, wie in material.update().
-				a = max(width, height)
-				b = min(width, height)
-				member["J"][str(frame)] = a * b**3 * (1/3 - 0.21 * (b/a) * (1 - b**4 / (12 * a**4)))
+			# Vollrechteck-Näherung, wie in material.update().
+			a = max(width, height)
+			b = min(width, height)
+			member["J"][str(frame)] = a * b**3 * (1/3 - 0.21 * (b/a) * (1 - b**4 / (12 * a**4)))
 
-				# Querschnittsfläche
-				member["A"][str(frame)] = height * width
+			# Querschnittsfläche
+			member["A"][str(frame)] = height * width
 
-				# Gewicht
-				member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1
+			# Gewicht
+			member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1
 
-				# Radius of gyration
-				member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
-				member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
+			# Radius of gyration
+			member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
+			member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
 					
-			if profile_type == "standard_profile":
-				profile_id = member["profile"][str(frame)]
-				profile = None
-				for profile in material.profiles:
-					if profile[0] == profile_id:
-						current_profile = profile
+		if profile_type == "standard_profile":
+			profile_id = member["profile"][str(frame)]
+			profile = None
+			for profile in material.profiles:
+				if profile[0] == profile_id:
+					current_profile = profile
 
-				member["height"][str(frame)] = current_profile[2] * 0.1 # scale correctly from library
-				member["width"][str(frame)] = current_profile[3] * 0.1 # scale correctly from library
+			member["height"][str(frame)] = current_profile[2] * 0.1 # scale correctly from library
+			member["width"][str(frame)] = current_profile[3] * 0.1 # scale correctly from library
 						
-				member["Iy"][str(frame)] = current_profile[8]
-				member["Iz"][str(frame)] = current_profile[9]
-				member["J"][str(frame)] = current_profile[10]
-				member["A"][str(frame)] = current_profile[6]
-				member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1 # Gewicht vom Material
-				member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
-				member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
+			member["Iy"][str(frame)] = current_profile[8]
+			member["Iz"][str(frame)] = current_profile[9]
+			member["J"][str(frame)] = current_profile[10]
+			member["A"][str(frame)] = current_profile[6]
+			member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1 # Gewicht vom Material
+			member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
+			member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
 
-			if profile_type == "large_steel_hollow":
-				height = member["height"][str(frame)]      # Höhe (z-Richtung)
-				width = member["width"][str(frame)]        # Breite (y-Richtung)
-				f = member["wall_thickness"][str(frame)]	# Flanschdicke,
-				ss = f*0.33	# Stegdicke, fix
+		if profile_type == "large_steel_hollow":
+			height = member["height"][str(frame)]      # Höhe (z-Richtung)
+			width = member["width"][str(frame)]        # Breite (y-Richtung)
+			f = member["wall_thickness"][str(frame)]	# Flanschdicke,
+			ss = f*0.33	# Stegdicke, fix
 
-				# Flächenträgheitsmomente
-				# Iy um horizontale y-Achse
+			# Flächenträgheitsmomente
+			# Iy um horizontale y-Achse
 
-				member["Iy"][str(frame)] = (2 * (width * f**3) / 12	+ (f * width) * 2 * ((height - f) / 2) ** 2	+ (height - 2 * f) ** 3 * (2 * ss) / 12)
+			member["Iy"][str(frame)] = (2 * (width * f**3) / 12	+ (f * width) * 2 * ((height - f) / 2) ** 2	+ (height - 2 * f) ** 3 * (2 * ss) / 12)
 
-				# 1 Teil eigenträgheit des flansches, 2.Teil Steineranteil Flansch, 3.Teil. Eigen der beiden Stege
-				#Iz um vertikale z-Achse
-				member["Iz"][str(frame)] = 2 * ss**3 * (height - 2 * f) / 12 + 2 * ss * (height - 2 * f) * ((width - ss) / 2) ** 2 + 2 * width**3 * f * 2 / 12
-				# 1 Teil eigenträgheit des Steges, 2.Teil Steineranteil Steg, 3.Teil. Eigen der beiden Flansche
-				# Querschnittsfläche
-				member["A"][str(frame)] = 2 * width*f + 2*(height-2*f)*ss  #
-				# Näherung für Torsionskonstante eines rechteckigen Hohlprofils (nicht exakt!)
-				# Für t << b,h, mittlere Dicke, Dicke x A/3
-				member["J"][str(frame)] = (2 * f * 0.66) * (2 * width * f + 2 * (height - 2 * f) * ss) / 3
-				# Gewicht
-				member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1
+			# 1 Teil eigenträgheit des flansches, 2.Teil Steineranteil Flansch, 3.Teil. Eigen der beiden Stege
+			#Iz um vertikale z-Achse
+			member["Iz"][str(frame)] = 2 * ss**3 * (height - 2 * f) / 12 + 2 * ss * (height - 2 * f) * ((width - ss) / 2) ** 2 + 2 * width**3 * f * 2 / 12
+			# 1 Teil eigenträgheit des Steges, 2.Teil Steineranteil Steg, 3.Teil. Eigen der beiden Flansche
+			# Querschnittsfläche
+			member["A"][str(frame)] = 2 * width*f + 2*(height-2*f)*ss  #
+			# Näherung für Torsionskonstante eines rechteckigen Hohlprofils (nicht exakt!)
+			# Für t << b,h, mittlere Dicke, Dicke x A/3
+			member["J"][str(frame)] = (2 * f * 0.66) * (2 * width * f + 2 * (height - 2 * f) * ss) / 3
+			# Gewicht
+			member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1
 
-				# Radius of gyration
-				member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
-				member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
+			# Radius of gyration
+			member["ir_y"][str(frame)] = sqrt(member["Iy"][str(frame)] / member["A"][str(frame)])
+			member["ir_z"][str(frame)] = sqrt(member["Iz"][str(frame)] / member["A"][str(frame)])
 			
 	for id, quad in quads.items():
 		id = int(id)
@@ -1418,77 +1324,54 @@ def update_geometry_post():
 			# update radius and others
 			vertex_ids = member["mesh_vertex_ids"]
 			height = member["height"][str(frame)]*0.01
-			if phaenotyp.calculation_type == "force_distribution":
-				width = height
-				angle = 0.0
-			else:
-				width = member["width"][str(frame)]*0.01
-				angle = member["angle"][str(frame)]*0.01
+			width = member["width"][str(frame)]*0.01
+			angle = member["angle"][str(frame)]*0.01
 			
 			# pass parameters to vertex groups
 			if height_group: height_group.add(vertex_ids, height, 'REPLACE')
 			if width_group: width_group.add(vertex_ids, width, 'REPLACE')
 			if angle_group: angle_group.add(vertex_ids, angle, 'REPLACE')
 
-			if phaenotyp.calculation_type != "force_distribution":
-				# get forcetyp and force
-				result = member[phaenotyp.forces_pn]
+			result = member[phaenotyp.forces_pn]
 
-				for i in range(11):
-					position = member["deflection"][str(frame)][i]
-					initial = member["initial_positions"][str(frame)][10-i]
-					stored_scales = member.get("deflection_scale", {})
-					stored_scale = stored_scales.get(str(frame), 10.0)
-					if stored_scale == 0:
-						stored_scale = 1.0
-					scale = viz_deflection_scale / stored_scale
-					displayed = [
-						initial[axis] + (position[axis] - initial[axis]) * scale
-						for axis in range(3)
-					]
-					x = displayed[0]*(1-viz_deflection) + initial[0]*viz_deflection
-					y = displayed[1]*(1-viz_deflection) + initial[1]*viz_deflection
-					z = displayed[2]*(1-viz_deflection) + initial[2]*viz_deflection
-					vertices[mesh_vertex_ids[i]].co = (x,y,z)
+			for i in range(11):
+				position = member["deflection"][str(frame)][i]
+				initial = member["initial_positions"][str(frame)][10-i]
+				stored_scales = member.get("deflection_scale", {})
+				stored_scale = stored_scales.get(str(frame), 10.0)
+				if stored_scale == 0:
+					stored_scale = 1.0
+				scale = viz_deflection_scale / stored_scale
+				displayed = [
+					initial[axis] + (position[axis] - initial[axis]) * scale
+					for axis in range(3)
+				]
+				x = displayed[0]*(1-viz_deflection) + initial[0]*viz_deflection
+				y = displayed[1]*(1-viz_deflection) + initial[1]*viz_deflection
+				z = displayed[2]*(1-viz_deflection) + initial[2]*viz_deflection
+				vertices[mesh_vertex_ids[i]].co = (x,y,z)
 					
-					overstress = member["overstress"][str(frame)]
+				overstress = member["overstress"][str(frame)]
 					
-					# if utilization in viz
-					if phaenotyp.forces_pn == "utilization":
-						force = result[str(frame)] - 1
-						color = rainbow(force, overstress, viz_boundaries_members, viz_scale)
-
-					# for 11 entries
-					else:
-						# for all forces with 10 entries
-						# 10th value is the same like 11th entrie
-						# it should be ok for the viz only
-						# report is showing all entries
-						if len(result[str(frame)]) < 11 and i == 10:
-							force = result[str(frame)][9]
-						else:
-							force = result[str(frame)][i]
-						
-						color = rainbow(force, overstress, viz_boundaries_members, viz_scale)
-
-					attribute.data[mesh_vertex_ids[i]].color = color
-				
-			# for force disbribution
-			else:
-				# get forcetyp and force
-				result = member[phaenotyp.forces_fd]
-
-				for i in range(2):
-					# apply transformation
-					x = member["initial_positions"][str(frame)][i][0]
-					y = member["initial_positions"][str(frame)][i][1]
-					z = member["initial_positions"][str(frame)][i][2]
-					vertices[mesh_vertex_ids[i]].co = (x,y,z)
-
-					force = result[str(frame)]
-					overstress = member["overstress"][str(frame)]
+				# if utilization in viz
+				if phaenotyp.forces_pn == "utilization":
+					force = result[str(frame)] - 1
 					color = rainbow(force, overstress, viz_boundaries_members, viz_scale)
-					attribute.data[mesh_vertex_ids[i]].color = color
+
+				# for 11 entries
+				else:
+					# for all forces with 10 entries
+					# 10th value is the same like 11th entrie
+					# it should be ok for the viz only
+					# report is showing all entries
+					if len(result[str(frame)]) < 11 and i == 10:
+						force = result[str(frame)][9]
+					else:
+						force = result[str(frame)][i]
+						
+					color = rainbow(force, overstress, viz_boundaries_members, viz_scale)
+
+				attribute.data[mesh_vertex_ids[i]].color = color
 
 	# update quads
 	quads = data.get("quads")
@@ -1711,7 +1594,7 @@ def create_loads(structure_obj, loads_v, loads_e, loads_f):
 		text = text + "FY: " + str(load[1]) + "\n"
 		text = text + "FZ: " + str(load[2]) + "\n"
 		
-		if calculation_type not in ["geometrical", "force_distribution"]:
+		if calculation_type not in ['geometrical']:
 			text = text + "MX: " + str(load[3]) + "\n"
 			text = text + "MY: " + str(load[4]) + "\n"
 			text = text + "MZ: " + str(load[5]) + "\n"
@@ -1752,7 +1635,7 @@ def create_loads(structure_obj, loads_v, loads_e, loads_f):
 		text = text + "FY: " + str(load[1]) + "\n"
 		text = text + "FZ: " + str(load[2]) + "\n"
 		
-		if calculation_type not in ["geometrical", "force_distribution"]:
+		if calculation_type not in ['geometrical']:
 			text = text + "Fx: " + str(load[3]) + "\n"
 			text = text + "Fy: " + str(load[4]) + "\n"
 			text = text + "Fz: " + str(load[5]) + "\n"

@@ -7,7 +7,7 @@ import itertools
 import os
 import webbrowser
 
-from phaenotyp import basics, material, geometry, calculation, bf, ga, gd, bm, panel, report, nn
+from . import basics, material, geometry, calculation, bf, ga, gd, bm, panel, report, nn
 
 def curve_to_mesh_straight():
 	bpy.ops.object.mode_set(mode='OBJECT')
@@ -789,9 +789,6 @@ def set_structure():
 				# set obj active
 				bpy.context.view_layer.objects.active = obj
 
-				# change to face selection for force_distribution
-				if phaenotyp.calculation_type == "force_distribution":
-					bpy.ops.mesh.select_mode(use_extend=False, use_expand=False, type='FACE')
 
 def fix_structure():
 	if geometry.to_be_fixed == "seperate_by_loose":
@@ -827,12 +824,6 @@ def fix_structure():
 		bpy.ops.mesh.remove_doubles()
 		bpy.ops.object.mode_set(mode='OBJECT')
 
-	elif geometry.to_be_fixed == "triangulate":
-		basics.print_data("triangulate")
-		bpy.ops.object.mode_set(mode = 'EDIT')
-		bpy.ops.mesh.select_all(action='SELECT')
-		bpy.ops.mesh.quads_convert_to_tris(quad_method='BEAUTY', ngon_method='BEAUTY')
-		bpy.ops.mesh.select_all(action='DESELECT')
 
 	elif geometry.to_be_fixed == "remove_doubles":
 		basics.print_data("Remove doubles")
@@ -856,99 +847,40 @@ def set_support():
 	scene_id = data["scene_id"]
 
 	if context.active_object.mode == "EDIT":
-		# for force disbribution
-		if phaenotyp.calculation_type == "force_distribution":
-			if geometry.amount_of_selected_faces() != 1:
-				text = ["Select one face as support for force distribution only."]
-				basics.popup(lines = text)
+		bpy.ops.object.mode_set(mode="OBJECT")
+		bpy.ops.object.mode_set(mode="EDIT")
 
-			# apply supports
-			else:
-				# get selected vertices
-				bpy.ops.object.mode_set(mode="OBJECT")
-				bpy.ops.object.mode_set(mode="EDIT")
+		for vertex in obj.data.vertices:
+			if vertex.select:
+				id = vertex.index
 
-				for vertex in obj.data.vertices:
-					if vertex.select:
-						id = vertex.index
+				support = [
+					phaenotyp.loc_x,
+					phaenotyp.loc_y,
+					phaenotyp.loc_z,
+					phaenotyp.rot_x,
+					phaenotyp.rot_y,
+					phaenotyp.rot_z
+					]
 
-						support = [
-							phaenotyp.loc_x,
-							phaenotyp.loc_y,
-							phaenotyp.loc_z,
-							phaenotyp.rot_x,
-							phaenotyp.rot_y,
-							phaenotyp.rot_z
-							]
+				data["supports"][str(id)] = support
 
-						data["supports"][str(id)] = support
+				# delete support if user is deleting the support
+				# (set all conditions to False and apply)
+				fixed = False
+				for i in range(6):
+					if support[i] == True:
+						fixed = True
 
-						# delete support if user is deleting the support
-						# (set all conditions to False and apply)
-						fixed = False
-						for i in range(6):
-							if support[i] == True:
-								fixed = True
+				if not fixed:
+					data["supports"].pop(str(id))
 
-						if not fixed:
-							data["supports"].pop(str(id))
+		# delete obj if existing
+		basics.delete_obj_if_existing("<Phaenotyp>support_" + str(scene_id))
+		basics.delete_mesh_if_existing("<Phaenotyp>support_" + str(scene_id))
 
-				# delete face and edges to work with force distribution
-				geometry.delete_selected_faces()
-
-				# delete obj if existing
-				basics.delete_obj_if_existing("<Phaenotyp>support_" + str(scene_id))
-				basics.delete_mesh_if_existing("<Phaenotyp>support_" + str(scene_id))
-
-				# create one mesh for all
-				geometry.create_supports(data["structure"], data["supports"])
-
-			# leave signs of support, structure and go to edit-mode
-			# (in order to let the user define more supports)
-			bpy.ops.object.mode_set(mode="OBJECT")
-			bpy.ops.object.select_all(action='DESELECT')
-			obj.select_set(True)
-			bpy.context.view_layer.objects.active = obj
-			bpy.ops.object.mode_set(mode="EDIT")
-			bpy.context.space_data.shading.type = 'WIREFRAME'
-
-		# for PyNite
-		else:
-			# get selected vertices
-			bpy.ops.object.mode_set(mode="OBJECT")
-			bpy.ops.object.mode_set(mode="EDIT")
-
-			for vertex in obj.data.vertices:
-				if vertex.select:
-					id = vertex.index
-
-					support = [
-						phaenotyp.loc_x,
-						phaenotyp.loc_y,
-						phaenotyp.loc_z,
-						phaenotyp.rot_x,
-						phaenotyp.rot_y,
-						phaenotyp.rot_z
-						]
-
-					data["supports"][str(id)] = support
-
-					# delete support if user is deleting the support
-					# (set all conditions to False and apply)
-					fixed = False
-					for i in range(6):
-						if support[i] == True:
-							fixed = True
-
-					if not fixed:
-						data["supports"].pop(str(id))
-
-			# delete obj if existing
-			basics.delete_obj_if_existing("<Phaenotyp>support_" + str(scene_id))
-			basics.delete_mesh_if_existing("<Phaenotyp>support_" + str(scene_id))
-
-			# create one mesh for all
-			geometry.create_supports(data["structure"], data["supports"])
+		# create one mesh for all
+		geometry.create_supports(data["structure"], data["supports"])
 
 		# leave signs of support, structure and go to edit-mode
 		# (in order to let the user define more supports)
@@ -971,193 +903,115 @@ def set_member():
 	bpy.ops.object.mode_set(mode="OBJECT")
 
 	# create new member for PyNite
-	if phaenotyp.calculation_type != "force_distribution":
-		for edge in obj.data.edges:
-			vertex_0_id = edge.vertices[0]
-			vertex_1_id = edge.vertices[1]
+	for edge in obj.data.edges:
+		vertex_0_id = edge.vertices[0]
+		vertex_1_id = edge.vertices[1]
 
-			if edge.select:
-				id = edge.index
+		if edge.select:
+			id = edge.index
 
-				# create empty node to track which nodes are used
-				# infos like thickness and others can be stored too later
-				for node_id in [vertex_0_id, vertex_1_id]:
-					node = nodes.get(str(node_id))
-					if not node:
-						nodes[str(node_id)] = {}
+			# create empty node to track which nodes are used
+			# infos like thickness and others can be stored too later
+			for node_id in [vertex_0_id, vertex_1_id]:
+				node = nodes.get(str(node_id))
+				if not node:
+					nodes[str(node_id)] = {}
 
-				member = {}
+			member = {}
 
-				# this variables are always fix
-				member["vertex_0_id"] = vertex_0_id # equals id of vertex
-				member["vertex_1_id"] = vertex_1_id # equals id of vertex
+			# this variables are always fix
+			member["vertex_0_id"] = vertex_0_id # equals id of vertex
+			member["vertex_1_id"] = vertex_1_id # equals id of vertex
 
-				member["profile_type"] = phaenotyp.profile_type
-				member["orientation"] = phaenotyp.member_orientation
-				member["member_type"] = phaenotyp.member_type
-				member["buckling_resolution"] = phaenotyp.buckling_resolution
-				member["orientation"] = phaenotyp.member_orientation
+			member["profile_type"] = phaenotyp.profile_type
+			member["orientation"] = phaenotyp.member_orientation
+			member["member_type"] = phaenotyp.member_type
+			member["buckling_resolution"] = phaenotyp.buckling_resolution
+			member["orientation"] = phaenotyp.member_orientation
 
-				member["acceptable_sigma"] = material.current["acceptable_sigma"] # from gui
-				member["acceptable_shear"] = material.current["acceptable_shear"] # from gui
-				member["acceptable_torsion"] = material.current["acceptable_torsion"] # from gui
-				member["knick_model"] = material.current["knick_model"] # from gui
+			member["acceptable_sigma"] = material.current["acceptable_sigma"] # from gui
+			member["acceptable_shear"] = material.current["acceptable_shear"] # from gui
+			member["acceptable_torsion"] = material.current["acceptable_torsion"] # from gui
+			member["knick_model"] = material.current["knick_model"] # from gui
 
-				member["material_name"] = material.current["material_name"]
-				member["E"] = material.current["E"] # from gui
-				member["G"] = material.current["G"] # from gui
-				member["rho"] = material.current["rho"] # from gui
+			member["material_name"] = material.current["material_name"]
+			member["E"] = material.current["E"] # from gui
+			member["G"] = material.current["G"] # from gui
+			member["rho"] = material.current["rho"] # from gui
 
-				member["height"] = {}
-				member["width"] = {}
-				member["wall_thickness"] = {}
+			member["height"] = {}
+			member["width"] = {}
+			member["wall_thickness"] = {}
 
-				member["height_first"] = material.current["height"] # from gui
-				member["width_first"] = material.current["width"] # from gui
-				member["wall_thickness_first"] = material.current["wall_thickness"] # from fui
+			member["height_first"] = material.current["height"] # from gui
+			member["width_first"] = material.current["width"] # from gui
+			member["wall_thickness_first"] = material.current["wall_thickness"] # from fui
 
-				member["profile"] = {}
-				member["profile_first"] = material.current["profile"] # from gui
+			member["profile"] = {}
+			member["profile_first"] = material.current["profile"] # from gui
 
-				member["angle"] = {}
-				member["angle_first"] = material.current["angle"] # from gui
+			member["angle"] = {}
+			member["angle_first"] = material.current["angle"] # from gui
 
-				member["Iy"] = {}
-				member["Iz"] = {}
-				member["J"] = {}
-				member["A"] = {}
-				member["weight_A"] = {}
-				member["ir_y"] = {}
-				member["ir_z"] = {}
+			member["Iy"] = {}
+			member["Iz"] = {}
+			member["J"] = {}
+			member["A"] = {}
+			member["weight_A"] = {}
+			member["ir_y"] = {}
+			member["ir_z"] = {}
 
-				member["Iy_first"] = material.current["Iy"] # from gui
-				member["Iz_first"] = material.current["Iz"] # from gui
-				member["J_first"] = material.current["J"] # from gui
-				member["A_first"] = material.current["A"] # from gui
-				member["weight_first"] = material.current["weight_A"] # from gui
-				member["ir_y_first"] = material.current["ir_y"] # from gui
-				member["ir_z_first"] = material.current["ir_z"] # from gui
+			member["Iy_first"] = material.current["Iy"] # from gui
+			member["Iz_first"] = material.current["Iz"] # from gui
+			member["J_first"] = material.current["J"] # from gui
+			member["A_first"] = material.current["A"] # from gui
+			member["weight_first"] = material.current["weight_A"] # from gui
+			member["ir_y_first"] = material.current["ir_y"] # from gui
+			member["ir_z_first"] = material.current["ir_z"] # from gui
 
-				# results
-				member["axial"] = {}
-				member["moment_y"] = {}
-				member["moment_z"] = {}
-				member["moment_h"] = {}
-				member["shear_y"] = {}
-				member["shear_z"] = {}
-				member["torque"] = {}
-				member["sigma"] = {}
+			# results
+			member["axial"] = {}
+			member["moment_y"] = {}
+			member["moment_z"] = {}
+			member["moment_h"] = {}
+			member["shear_y"] = {}
+			member["shear_z"] = {}
+			member["torque"] = {}
+			member["sigma"] = {}
 
-				member["Wy"] = {}
-				member["Wz"] = {}
+			member["Wy"] = {}
+			member["Wz"] = {}
 
-				member["long_stress"] = {}
-				member["tau_shear_y"] = {}
-				member["tau_shear_z"] = {}
-				member["tau_torsion"] = {}
-				member["sum_tau"] = {}
-				member["sigma"] = {}
-				member["max_long_stress"] = {}
-				member["max_tau_shear_y"] = {}
-				member["max_tau_shear_z"] = {}
-				member["max_tau_torsion"] = {}
-				member["max_sum_tau"] = {}
-				member["max_sigma"] = {}
-				member["acceptable_sigma_buckling"] = {}
-				member["lamda"] = {}
-				member["lever_arm"] = {}
-				member["max_lever_arm"] = {}
-				member["initial_positions"] = {}
-				member["deflection"] = {}
-				member["deflection_scale"] = {}
-				member["overstress"] = {}
-				member["utilization"] = {}
+			member["long_stress"] = {}
+			member["tau_shear_y"] = {}
+			member["tau_shear_z"] = {}
+			member["tau_torsion"] = {}
+			member["sum_tau"] = {}
+			member["sigma"] = {}
+			member["max_long_stress"] = {}
+			member["max_tau_shear_y"] = {}
+			member["max_tau_shear_z"] = {}
+			member["max_tau_torsion"] = {}
+			member["max_sum_tau"] = {}
+			member["max_sigma"] = {}
+			member["acceptable_sigma_buckling"] = {}
+			member["lamda"] = {}
+			member["lever_arm"] = {}
+			member["max_lever_arm"] = {}
+			member["initial_positions"] = {}
+			member["deflection"] = {}
+			member["deflection_scale"] = {}
+			member["overstress"] = {}
+			member["utilization"] = {}
 
-				member["normal_energy"] = {}
-				member["moment_energy"] = {}
-				member["strain_energy"] = {}
+			member["normal_energy"] = {}
+			member["moment_energy"] = {}
+			member["strain_energy"] = {}
 
-				member["weight"] = {}
-				member["length"] = {}
+			member["weight"] = {}
+			member["length"] = {}
 
-				data["members"][str(id)] = member
-
-	# create new member for fd
-	else:
-		for edge in obj.data.edges:
-			vertex_0_id = edge.vertices[0]
-			vertex_1_id = edge.vertices[1]
-
-			if edge.select:
-				id = edge.index
-
-				# create empty node to track which nodes are used
-				# infos like thickness and others can be stored too later
-				for node_id in [vertex_0_id, vertex_1_id]:
-					node = nodes.get(str(node_id))
-					if not node:
-						nodes[str(node_id)] = {}
-
-				member = {}
-
-				# this variables are always fix
-				member["name"] = "member_" + str(id) # equals edge-id
-				member["vertex_0_id"] = vertex_0_id # equals id of vertex
-				member["vertex_1_id"] = vertex_1_id # equals id of vertex
-
-				member["acceptable_sigma"] = material.current["acceptable_sigma"] # from gui
-
-				member["E"] = material.current["E"] # from gui
-				member["G"] = material.current["G"] # from gui
-				member["rho"] = material.current["rho"] # from gui
-
-				# this variables can change per frame
-				# the key "first" is used to store the user-input of each member
-				# this is importand, if a user is chaning the frame during the
-				# input for some reason
-				member["profile_type"] = "round_hollow"
-
-				member["height"] = {}
-				member["width"] = {}
-				member["wall_thickness"] = {}
-
-				member["height_first"] = material.current["height"] # from gui
-				member["width_first"] = material.current["height"] # width == height for pipes
-				member["wall_thickness_first"] = material.current["wall_thickness"] # from gui
-
-				member["profile"] = {}
-				member["profile_first"] = None
-
-				member["angle"] = {}
-				member["angle_first"] = phaenotyp.member_angle
-
-				member["Iy"] = {}
-				member["Iz"] = {}
-				member["J"] = {}
-				member["A"] = {}
-				member["weight_A"] = {}
-				member["ir"] = {} # ----> Überall berücksichtigen
-
-				member["Iy_first"] = material.current["Iy"] # from gui
-				member["Iz_first"] = material.current["Iz"] # from gui
-				member["J_first"] = material.current["J"] # from gui
-				member["A_first"] = material.current["A"] # from gui
-				member["weight_first"] = material.current["weight_A"] # from gui
-				member["ir_first"] = material.current["ir_y"] # from gui -> only ir_y for fd
-
-				# results
-				member["axial"] = {}
-				member["sigma"] = {}
-
-				member["initial_positions"] = {}
-				member["deflection"] = {}
-				member["overstress"] = {}
-				member["utilization"] = {}
-
-				member["weight"] = {}
-				member["length"] = {}
-
-				data["members"][str(id)] = member
+			data["members"][str(id)] = member
 
 	# delete obj if existing
 	basics.delete_obj_if_existing( "<Phaenotyp>members_" + str(scene_id))
@@ -1355,7 +1209,7 @@ def set_load():
 				if vertex.select:
 					id = vertex.index
 
-					if calculation_type not in ["geometrical", "force_distribution"]:
+					if calculation_type not in ['geometrical']:
 						load = [
 							phaenotyp.load_FX,
 							phaenotyp.load_FY,
@@ -1376,7 +1230,7 @@ def set_load():
 					# delete load if user is deleting the load
 					# (set all conditions to False and apply)
 					force = False
-					if calculation_type not in ["geometrical", "force_distribution"]:
+					if calculation_type not in ['geometrical']:
 						for i in range(6):
 							if load[i] != 0:
 								force = True
@@ -1411,7 +1265,7 @@ def set_load():
 				if edge.select:
 					id = edge.index
 
-					if calculation_type not in ["geometrical", "force_distribution"]:
+					if calculation_type not in ['geometrical']:
 						load = [
 							phaenotyp.load_FX,
 							phaenotyp.load_FY,
@@ -1432,7 +1286,7 @@ def set_load():
 					# delete load if user is deleting the load
 					# (set all conditions to False and apply)
 					force = False
-					if calculation_type not in ["geometrical", "force_distribution"]:
+					if calculation_type not in ['geometrical']:
 						for i in range(6):
 							if load[i] != 0:
 								force = True
@@ -1478,9 +1332,6 @@ def set_load():
 									break
 
 
-		# needs to be possible for fd
-		if calculation_type == "force_distribution":
-			possible = True
 
 		if possible == False:
 			text = ["Loads of type face can only be applied to Members or quads within the structure."]
@@ -2028,7 +1879,7 @@ def calculate_animation():
 	end = bpy.context.scene.frame_end + 1 # to render also last frame
 
 	# if optimizaiton
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 		# for each
 		if phaenotyp.animation_optimization_type == "each_frame":
 			# calculate frames
@@ -2119,27 +1970,6 @@ def optimize_members():
 	# run jobs
 	bpy.ops.wm.phaenotyp_jobs()
 
-def optimize_approximate():
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	frame = bpy.context.scene.frame_current
-
-	basics.print_data("sectional performance approximate")
-
-	# reset temp dictionaries
-	basics.models = {}
-	basics.feas = {}
-
-	# adjust sections and recalc current frame
-	basics.jobs.append([calculation.approximate_sectional])
-	calculation.calculate_frames(frame, frame+1)
-
-	# update visualization
-	basics.jobs.append([geometry.update_geometry_post])
-	basics.jobs.append([basics.view_vertex_colors])
-	basics.jobs.append([basics.print_data, "done"])
-
-	bpy.ops.wm.phaenotyp_jobs()
 
 def quads_approximate_sectional():
 	scene = bpy.context.scene
@@ -2236,14 +2066,6 @@ def gd_start():
 
 	gd.start()
 
-def bm_install():
-	basics.print_data("Install libraries for baysian modelling")
-
-	# show wireframe to see progress
-	basics.view_wireframe()
-
-	bm.install_bayes()
-	
 def bm_start():
 	basics.print_data("Start bayesian modeling over selected shape keys")
 
@@ -2269,40 +2091,27 @@ def get_boundaries():
 	highest = 0
 
 	# get forces of members
-	if phaenotyp.calculation_type != "force_distribution":
-		force_type = phaenotyp.forces_pn
+	force_type = phaenotyp.forces_pn
 
-		for frame in range(start, end):
-			for id in members:
-				member = members[id]
-				results = member[force_type].get(str(frame))
-				if results:
-					# if utilization in viz
-					if force_type == "utilization":
-						if results > highest:
-							highest = results
-						if results < lowest:
-							lowest = results
-
-					# for more than one entrie
-					else:
-						for result in results:
-							if result > highest:
-								highest = result
-							if result < lowest:
-								lowest = result
-
-	else:
-		force_type = phaenotyp.forces_fd
-		for frame in range(start, end):
-			for id in members:
-				member = members[id]
-				results = member[force_type].get(str(frame))
-				if results:
+	for frame in range(start, end):
+		for id in members:
+			member = members[id]
+			results = member[force_type].get(str(frame))
+			if results:
+				# if utilization in viz
+				if force_type == "utilization":
 					if results > highest:
 						highest = results
 					if results < lowest:
 						lowest = results
+
+				# for more than one entrie
+				else:
+					for result in results:
+						if result > highest:
+							highest = result
+						if result < lowest:
+							lowest = result
 
 	max_diff = basics.return_max_diff_to_zero([lowest, highest])
 	if abs(max_diff) < 0.001:
@@ -2353,13 +2162,12 @@ def get_boundary_diagram():
 	highest = 0
 
 	# get forces of members
-	if phaenotyp.calculation_type != "force_distribution":
-		for id, individual in individuals.items():
-			results = individual["fitness"][fitness]
-			if results > highest:
-				highest = results
-			if results < lowest:
-				lowest = results
+	for id, individual in individuals.items():
+		results = individual["fitness"][fitness]
+		if results > highest:
+			highest = results
+		if results < lowest:
+			lowest = results
 
 	max_diff = basics.return_max_diff_to_zero([lowest, highest])
 	if abs(max_diff) < 0.001:
@@ -2511,119 +2319,86 @@ def text():
 
 				# get member
 				for id, member in members.items():
-					if phaenotyp.calculation_type != "force_distribution":
-						for position in range(11):
-							if member["mesh_vertex_ids"][position] == vertex_id:
-								data_temp = []
-								# get member id
-								text = "Member: " + id
-								data_temp.append(text)
+					for position in range(11):
+						if member["mesh_vertex_ids"][position] == vertex_id:
+							data_temp = []
+							# get member id
+							text = "Member: " + id
+							data_temp.append(text)
 
-								# get Position
-								text = "Position: " + str(position)
-								data_temp.append(text)
+							# get Position
+							text = "Position: " + str(position)
+							data_temp.append(text)
 
-								# get frame
-								frame = bpy.context.scene.frame_current
+							# get frame
+							frame = bpy.context.scene.frame_current
 
-								# get geometry
-								text = "member_type: " + member["member_type"]
-								data_temp.append(text)
+							# get geometry
+							text = "member_type: " + member["member_type"]
+							data_temp.append(text)
 
-								text = "profile_type: " + member["profile_type"]
-								data_temp.append(text)
+							text = "profile_type: " + member["profile_type"]
+							data_temp.append(text)
 								
-								if member["profile"][str(frame)]:
-									text = "profile: " + member["profile"][str(frame)]
-									data_temp.append(text)
-																								
-								text = "height: " + str(round(member["height"][str(frame)], 3)) + " cm"
-								data_temp.append(text)
-								text = "width: " + str(round(member["width"][str(frame)], 3)) + " cm"
-								data_temp.append(text)
-								if member["wall_thickness"][str(frame)]:
-									text = "wall_thickness: " + str(round(member["wall_thickness"][str(frame)], 3)) + " cm"
-									data_temp.append(text)
-
-								# results
-								text = "axial: " + str(round(member["axial"][str(frame)][position], 3)) + " kN"
-								data_temp.append(text)
-								text = "moment_y: " + str(round(member["moment_y"][str(frame)][position], 3)) + " kNcm"
-								data_temp.append(text)
-								text = "moment_z: " + str(round(member["moment_z"][str(frame)][position], 3)) + " kNcm"
-								data_temp.append(text)
-								text = "moment_h: " + str(round(member["moment_h"][str(frame)][position], 3)) + " kNcm"
-								data_temp.append(text)
-								text = "shear_y: " + str(round(member["shear_y"][str(frame)][position], 3)) + " kN"
-								data_temp.append(text)
-								text = "shear_z: " + str(round(member["shear_z"][str(frame)][position], 3)) + " kN"
-								data_temp.append(text)
-								text = "torque: " + str(round(member["torque"][str(frame)][position], 3)) + " kNcm"
+							if member["profile"][str(frame)]:
+								text = "profile: " + member["profile"][str(frame)]
 								data_temp.append(text)
 
-								text = "tau_shear_y: " + str(round(member["tau_shear_y"][str(frame)][position], 3)) + " kN/cm²"
-								data_temp.append(text)
-								text = "tau_shear_z: " + str(round(member["tau_shear_z"][str(frame)][position], 3)) + " kN/cm²"
-								data_temp.append(text)
-								text = "tau_torsion: " + str(round(member["tau_torsion"][str(frame)][position], 3)) + " kN/cm²"
-								data_temp.append(text)
-								text = "sum_tau: " + str(round(member["sum_tau"][str(frame)][position], 3)) + " kN/cm²"
-								data_temp.append(text)
-								
-								text = "sigma: " + str(round(member["sigma"][str(frame)][position], 3)) + " kN/cm²"
-								data_temp.append(text)
-
-								text = "utilization: " + str(round(member["utilization"][str(frame)], 3))
-								data_temp.append(text)
-
-								text = "overstress: " + str(member["overstress"][str(frame)])
-								data_temp.append(text)
-
-								def_pos = member["initial_positions"][str(frame)][position][0] - member["deflection"][str(frame)][position][0]
-								text = "deflection x: " + str(round(def_pos, 3))
-								data_temp.append(text)
-
-								def_pos = member["initial_positions"][str(frame)][position][1] - member["deflection"][str(frame)][position][1]
-								text = "deflection y: " + str(round(def_pos, 3))
-								data_temp.append(text)
-
-								def_pos = member["initial_positions"][str(frame)][position][2] - member["deflection"][str(frame)][position][2]
-								text = "deflection z: " + str(round(def_pos, 3))
-								data_temp.append(text)
-
-								data["texts"] = data_temp
-
-					else:
-						for position in range(2):
-							if member["mesh_vertex_ids"][position] == vertex_id:
-								data_temp = []
-								# get member id
-								text = "Member: " + id
-								data_temp.append(text)
-
-								# get frame
-								frame = bpy.context.scene.frame_current
-
-								# get height and wall thickness
-								text = "height: " + str(round(member["height"][str(frame)], 3)) + " cm"
-								data_temp.append(text)
+							text = "height: " + str(round(member["height"][str(frame)], 3)) + " cm"
+							data_temp.append(text)
+							text = "width: " + str(round(member["width"][str(frame)], 3)) + " cm"
+							data_temp.append(text)
+							if member["wall_thickness"][str(frame)]:
 								text = "wall_thickness: " + str(round(member["wall_thickness"][str(frame)], 3)) + " cm"
 								data_temp.append(text)
 
-								# results
-								text = "axial: " + str(round(member["axial"][str(frame)], 3)) + " kN"
-								data_temp.append(text)
+							# results
+							text = "axial: " + str(round(member["axial"][str(frame)][position], 3)) + " kN"
+							data_temp.append(text)
+							text = "moment_y: " + str(round(member["moment_y"][str(frame)][position], 3)) + " kNcm"
+							data_temp.append(text)
+							text = "moment_z: " + str(round(member["moment_z"][str(frame)][position], 3)) + " kNcm"
+							data_temp.append(text)
+							text = "moment_h: " + str(round(member["moment_h"][str(frame)][position], 3)) + " kNcm"
+							data_temp.append(text)
+							text = "shear_y: " + str(round(member["shear_y"][str(frame)][position], 3)) + " kN"
+							data_temp.append(text)
+							text = "shear_z: " + str(round(member["shear_z"][str(frame)][position], 3)) + " kN"
+							data_temp.append(text)
+							text = "torque: " + str(round(member["torque"][str(frame)][position], 3)) + " kNcm"
+							data_temp.append(text)
 
-								text = "sigma: " + str(round(member["sigma"][str(frame)], 3)) + " kN/cm²"
-								data_temp.append(text)
+							text = "tau_shear_y: " + str(round(member["tau_shear_y"][str(frame)][position], 3)) + " kN/cm²"
+							data_temp.append(text)
+							text = "tau_shear_z: " + str(round(member["tau_shear_z"][str(frame)][position], 3)) + " kN/cm²"
+							data_temp.append(text)
+							text = "tau_torsion: " + str(round(member["tau_torsion"][str(frame)][position], 3)) + " kN/cm²"
+							data_temp.append(text)
+							text = "sum_tau: " + str(round(member["sum_tau"][str(frame)][position], 3)) + " kN/cm²"
+							data_temp.append(text)
+								
+							text = "sigma: " + str(round(member["sigma"][str(frame)][position], 3)) + " kN/cm²"
+							data_temp.append(text)
 
-								text = "utilization: " + str(round(member["utilization"][str(frame)], 3))
-								data_temp.append(text)
+							text = "utilization: " + str(round(member["utilization"][str(frame)], 3))
+							data_temp.append(text)
 
-								text = "overstress: " + str(member["overstress"][str(frame)])
-								data_temp.append(text)
+							text = "overstress: " + str(member["overstress"][str(frame)])
+							data_temp.append(text)
 
-								data["texts"] = data_temp
+							def_pos = member["initial_positions"][str(frame)][position][0] - member["deflection"][str(frame)][position][0]
+							text = "deflection x: " + str(round(def_pos, 3))
+							data_temp.append(text)
+
+							def_pos = member["initial_positions"][str(frame)][position][1] - member["deflection"][str(frame)][position][1]
+							text = "deflection y: " + str(round(def_pos, 3))
+							data_temp.append(text)
+
+							def_pos = member["initial_positions"][str(frame)][position][2] - member["deflection"][str(frame)][position][2]
+							text = "deflection z: " + str(round(def_pos, 3))
+							data_temp.append(text)
+
+							data["texts"] = data_temp
 
 	if selected_objects[0].name_full ==  "<Phaenotyp>quads_" + str(scene_id):
 		for face in bpy.context.active_object.data.polygons:
@@ -2724,13 +2499,10 @@ def selection():
 	bpy.ops.object.mode_set(mode = 'OBJECT')
 
 	# get data from gui
-	if phaenotyp.calculation_type == "force_distribution":
-		key = phaenotyp.selection_key_fd
+	if phaenotyp.selection_type == "member":
+		key = phaenotyp.selection_key_pn
 	else:
-		if phaenotyp.selection_type == "member":
-			key = phaenotyp.selection_key_pn
-		else:
-			key = phaenotyp.selection_key_quads
+		key = phaenotyp.selection_key_quads
 
 	compare = phaenotyp.selection_compare
 	#value = int(phaenotyp.selection_value)
@@ -2960,35 +2732,6 @@ def report_quads():
 	file_to_open = directory + "/membrane_xy.html"
 	webbrowser.open(file_to_open)
 
-def report_combined():
-	basics.print_data("Generate report overview in html-format")
-
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	frame = bpy.context.scene.frame_current
-
-
-	# create folder
-	filepath = bpy.data.filepath
-	directory = os.path.dirname(filepath)
-
-	os.makedirs(os.path.join(directory, "Phaenotyp-combined"), exist_ok=True)
-
-	directory += "/Phaenotyp-combined/"
-
-	report.copy_sorttable(directory)
-
-	sorted_frames = basics.sorted_keys(members[list(members)[0]]["axial"])
-	start = sorted_frames[0] # first frame (if user is changing start frame)
-	end = sorted_frames[len(sorted_frames)-1]
-
-	report.report_combined(directory, start, end)
-
-	# open file
-	file_to_open = directory + "/sigma.html"
-	webbrowser.open(file_to_open)
 
 def report_chromosomes():
 	basics.print_data("Generate report at frame in html-format")

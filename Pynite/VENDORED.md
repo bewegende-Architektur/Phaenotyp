@@ -11,7 +11,7 @@ Quelle: offizielles PyPI-Wheel `pynitefea-3.2.0-py3-none-any.whl`.
 ## Lokale Integrationsanpassungen
 
 Die numerischen Solver-Algorithmen wurden unverändert übernommen.
-Drei Dateien unterscheiden sich bewusst vom offiziellen Wheel:
+Die folgenden funktionalen Integrationsanpassungen unterscheiden sich bewusst vom offiziellen Wheel:
 
 1. `__init__.py`: `__version__ = "3.2.0"`, da Phaenotyp das Paket einbettet
    und keine installierte PyNiteFEA-Distribution voraussetzen kann.
@@ -48,3 +48,22 @@ SciPy bleibt für den dünnbesetzten Solver und die Modalanalyse erforderlich.
 Nach einem Update Blender neu starten und Modelle neu berechnen.
 Pickle-Dateien enthalten versionsabhängige Klassen und sind keine dauerhaft
 kompatiblen Austauschdateien; vorhandene Export-/Rückgabedateien neu erzeugen.
+
+## Extension-Namensraum (04.12.2026)
+
+Die internen Importe aller eingebetteten Module sind jetzt relativ. Member3D
+und Spring3D referenzieren FixedEndReactions direkt; Reporting verwendet den
+tatsächlichen Paketnamen für seine Ressourcen. In Blender wird kein globales
+`Pynite`-Modul mehr angelegt und kein Suchpfad verändert.
+
+Der eigenständige Worker lädt PyNite weiterhin aus seinem Skriptverzeichnis.
+`model_io.py` ordnet beim Einlesen der temporären Pickle-Dateien die Klassennamen
+dem jeweiligen Paket zu. Dadurch bleiben Blender-Repositorynamen austauschbar.
+Der numerische Solver wurde dadurch nicht geändert.
+
+Die Extension-Testvariante bündelt SciPy und die Bayes-/Plot-Abhängigkeiten als
+Wheels für Linux x64, Windows x64 und macOS Apple Silicon / Blender 5.3
+(CPython 3.13). Native Funktionstests fanden bisher unter Linux statt.
+Blenders NumPy 2.3.4 wird
+beibehalten. Dichte und dünnbesetzte Kragarmrechnung mit echtem Worker sowie
+der Pickle-Rückweg wurden im isolierten Blender-Profil geprüft.

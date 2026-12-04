@@ -14,18 +14,18 @@ except ModuleNotFoundError as exc:
         raise
     sp = None
 
-from Pynite.Node3D import Node3D
-from Pynite.Material import Material
-from Pynite.Section import Section, SteelSection
-from Pynite.PhysMember import PhysMember
-from Pynite.Spring3D import Spring3D
-from Pynite.Quad3D import Quad3D
-from Pynite.Plate3D import Plate3D
-from Pynite.LoadCombo import LoadCombo
-from Pynite.Mesh import Mesh, RectangleMesh, AnnulusMesh, FrustrumMesh, CylinderMesh
-from Pynite.ShearWall import ShearWall
-from Pynite.MatFoundation import MatFoundation
-from Pynite import Analysis
+from .Node3D import Node3D
+from .Material import Material
+from .Section import Section, SteelSection
+from .PhysMember import PhysMember
+from .Spring3D import Spring3D
+from .Quad3D import Quad3D
+from .Plate3D import Plate3D
+from .LoadCombo import LoadCombo
+from .Mesh import Mesh, RectangleMesh, AnnulusMesh, FrustrumMesh, CylinderMesh
+from .ShearWall import ShearWall
+from .MatFoundation import MatFoundation
+from . import Analysis
 
 if TYPE_CHECKING:
     from typing import Dict, List

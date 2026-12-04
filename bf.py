@@ -1,7 +1,7 @@
 import bpy
 import bmesh
 import random
-from phaenotyp import basics, geometry, calculation
+from . import basics, geometry, calculation
 import itertools
 
 def create_indivdual(chromosome, frame):
@@ -60,7 +60,7 @@ def calculate_basis():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 		# calculate frames
 		calculation.calculate_frames(0, 1)
 	
@@ -132,7 +132,7 @@ def calculate_others():
 	end = len(basics.chromosomes)+1
 	
 	# if optimizaiton
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 		# calculate frames
 		calculation.calculate_frames(start, end)
 	

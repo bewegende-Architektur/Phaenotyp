@@ -16,8 +16,8 @@ if TYPE_CHECKING:
     from numpy import float64
     from numpy.typing import NDArray
 
-    from Pynite.FEModel3D import FEModel3D
-    from Pynite.LoadCombo import LoadCombo
+    from .FEModel3D import FEModel3D
+    from .LoadCombo import LoadCombo
 
 
 class Node3D():

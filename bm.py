@@ -1,63 +1,8 @@
 import bpy
-from phaenotyp import basics, operators, geometry, calculation
+from . import basics, operators, geometry, calculation
 import numpy as np
 
-# this module is only available if lab_usage is true in basics.py
-# it allows to use bayesian optimization for shape key optimization
-# however, it requires external libaries to be installed via pip
-# this is suggested for experienced users only
-
-def add_sitepackages():
-	# Fügt sitepackages zu Python hinzu
-	import sys
-	import site
-	user_site = site.getusersitepackages()
-	if user_site not in sys.path:
-		sys.path.insert(0, user_site)
-	
-	basics.check_external_libs()
-
-def install_bayes():
-	# like suggested from Harry McKenzie here:
-	# https://blender.stackexchange.com/questions/56011/how-to-install-pip-for-blenders-bundled-python-and-use-it-to-install-packages
-
-	import subprocess
-	import sys
-	import os
-	import tempfile
-
-	# path to python
-	python_exe = sys.executable
-
-	# install pip if needed
-	subprocess.call([python_exe, "-m", "ensurepip"])
-
-	# Keep Blender's bundled NumPy fixed. Binary wheels avoid accidental source builds
-	# for SciPy/scikit-learn inside Blender's Python.
-	with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as constraints:
-		constraints.write("numpy==" + np.__version__ + "\n")
-		constraints_path = constraints.name
-
-	try:
-		pip_install = [
-			python_exe,
-			"-m",
-			"pip",
-			"install",
-			"--user",
-			"--only-binary=:all:",
-			"--constraint",
-			constraints_path,
-		]
-
-		subprocess.check_call(pip_install + [
-			"bayesian-optimization==2.0.4",
-			"matplotlib",
-		])
-	finally:
-		os.unlink(constraints_path)
-	
-	add_sitepackages()
+# Experimental Bayesian mode uses dependencies bundled by Blender Extensions.
 
 def create_indivdual(chromosome, frame):
 	"""
@@ -130,7 +75,7 @@ def calculate_basis():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 		# calculate frames
 		calculation.calculate_frames(0, 1)
 
@@ -187,7 +132,7 @@ def calculate_step_st(frame):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 		# calculate frames
 		calculation.calculate_frames(frame, frame+1)
 
@@ -989,6 +934,23 @@ def finish():
 	# print done
 	basics.jobs.append([basics.print_data, "done"])
 
+def make_acquisition(acq_type, factor):
+	"""Construct the acquisition used by the experimental Bayesian mode."""
+	from bayes_opt import acquisition
+	kappa = 0.5 + 9.5 * (factor / 100.0) ** 2
+	xi = 0.2 * (factor / 100.0) ** 2
+	if acq_type == "UpperConfidenceBound":
+		return acquisition.UpperConfidenceBound(kappa=kappa)
+	if acq_type == "ProbabilityOfImprovement":
+		return acquisition.ProbabilityOfImprovement(xi=xi)
+	if acq_type == "ExpectedImprovement":
+		return acquisition.ExpectedImprovement(xi=xi)
+	if acq_type == "ConstantLiar":
+		return acquisition.ConstantLiar(
+			base_acquisition=acquisition.ExpectedImprovement(xi=xi),
+			strategy="mean")
+	raise ValueError("Unknown Bayesian acquisition: " + acq_type)
+
 def start():
 	'''
 	Main function to run bayesian modeling.
@@ -1002,34 +964,15 @@ def start():
 	environment = data["environment"]
 	individuals = data["individuals"]
 	
-	add_sitepackages()
+	basics.check_external_libs()
+	if not basics.external_libs_loaded:
+		basics.popup(lines=["Bayesian dependencies are missing. Reinstall the complete Extension ZIP."])
+		return
 
-	# kappa als Parameter in Phänotyp
-	from bayes_opt import acquisition
 	from bayes_opt import BayesianOptimization
-	
 	iterations = phaenotyp.bm_iterations
-	factor = phaenotyp.bm_factor
-	kappa = 0.5 + 9.5 * (factor / 100.0) ** 2
-	xi = 0.1 * 2 * (factor/100)**2   
-	
-	acq_type = phaenotyp.bm_acq
-	
-	if acq_type == "UpperConfidenceBound":
-		acq = acquisition.UpperConfidenceBound(kappa=kappa)
-	
-	if acq_type == "ProbabilityOfImprovement":
-		acq = acquisition.ProbabilityOfImprovement(xi=xi)
-	
-	if acq_type == "ExpectedImprovement":
-		acq = acquisition.ExpectedImprovement(xi=xi)
-	
-	if acq_type == "ConstantLiar":
-		acq = acquisition.ConstantLiar(
-			base_acquisition=acquisition.ConstantLiar(xi=xi),
-			strategy="mean"
-		)
-	
+	acq = make_acquisition(phaenotyp.bm_acq, phaenotyp.bm_factor)
+
 	# pbouds erstellen
 	pbounds = {}
 	chromosome = []

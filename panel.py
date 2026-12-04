@@ -1,5 +1,6 @@
 import bpy, time
-from phaenotyp import basics, material, progress
+from . import basics, material, progress
+
 
 # handle lists in panel
 # based on code by sinestesia and support by Gorgious
@@ -244,7 +245,7 @@ def calculation_type(layout):
 			type_of_joints = phaenotyp.type_of_joints
 			
 			# for pynite
-			if calculation_type not in ["geometrical", "force_distribution", "-"]:
+			if calculation_type not in ['geometrical', '-']:
 				box_calculation_type.prop(phaenotyp, "type_of_joints", text="")
 			
 				# gray out panel if defined
@@ -282,7 +283,7 @@ def supports(layout):
 			box_supports.label(text="Support:")
 
 			# show all types if pynite is used
-			if calculation_type not in ["geometrical", "force_distribution"]:
+			if calculation_type not in ['geometrical']:
 				col = box_supports.column()
 				split = col.split()
 				split.prop(phaenotyp, "loc_x", text="loc x")
@@ -328,46 +329,40 @@ def members(layout):
 			box_members = layout.box()
 			box_members.label(text="Members:")
 			
-			if calculation_type != "force_distribution":
-				# choose type of profile
-				box_members.prop(phaenotyp, "profile_type", text="Shape:")
-				profile_type = phaenotyp.profile_type
+			box_members.prop(phaenotyp, "profile_type", text="Shape:")
+			profile_type = phaenotyp.profile_type
 
-				if profile_type == "round_hollow":
-					box_members.prop(phaenotyp, "height", text="Diameter")
-					box_members.prop(phaenotyp, "wall_thickness", text="Wallthickness")
-
-				if profile_type == "round_solid":
-					box_members.prop(phaenotyp, "height", text="Diameter")
-
-				if profile_type == "rect_hollow":
-					box_members.prop(phaenotyp, "height", text="Height")
-					box_members.prop(phaenotyp, "width", text="Width")
-					box_members.prop(phaenotyp, "wall_thickness", text="Wallthickness")
-
-				if profile_type == "rect_solid":
-					box_members.prop(phaenotyp, "height", text="Height")
-					box_members.prop(phaenotyp, "width", text="Width")
-
-				if profile_type == "standard_profile":
-					box_members.prop(phaenotyp, "profiles", text="Profile")
-
-				if profile_type == "large_steel_hollow":
-					box_members.prop(phaenotyp, "height", text="Height")
-					box_members.prop(phaenotyp, "width", text="Width")
-					box_members.prop(phaenotyp, "wall_thickness", text="Wallthickness")
-
-				# Zug, Druck, Beides, Knicken
-				box_members.prop(phaenotyp, "member_type", text="Type")
-				box_members.prop(phaenotyp, "buckling_resolution", text="Buckling resolution")
-				
-				# Ausrichtung und Winkel
-				box_members.prop(phaenotyp, "member_orientation", text="Orientation")
-				box_members.prop(phaenotyp, "member_angle", text="Angle")
-			else:
-				# pipe input for force distribution
+			if profile_type == "round_hollow":
 				box_members.prop(phaenotyp, "height", text="Diameter")
 				box_members.prop(phaenotyp, "wall_thickness", text="Wallthickness")
+
+			if profile_type == "round_solid":
+				box_members.prop(phaenotyp, "height", text="Diameter")
+
+			if profile_type == "rect_hollow":
+				box_members.prop(phaenotyp, "height", text="Height")
+				box_members.prop(phaenotyp, "width", text="Width")
+				box_members.prop(phaenotyp, "wall_thickness", text="Wallthickness")
+
+			if profile_type == "rect_solid":
+				box_members.prop(phaenotyp, "height", text="Height")
+				box_members.prop(phaenotyp, "width", text="Width")
+
+			if profile_type == "standard_profile":
+				box_members.prop(phaenotyp, "profiles", text="Profile")
+
+			if profile_type == "large_steel_hollow":
+				box_members.prop(phaenotyp, "height", text="Height")
+				box_members.prop(phaenotyp, "width", text="Width")
+				box_members.prop(phaenotyp, "wall_thickness", text="Wallthickness")
+
+			# Zug, Druck, Beides, Knicken
+			box_members.prop(phaenotyp, "member_type", text="Type")
+			box_members.prop(phaenotyp, "buckling_resolution", text="Buckling resolution")
+
+			# Ausrichtung und Winkel
+			box_members.prop(phaenotyp, "member_orientation", text="Orientation")
+			box_members.prop(phaenotyp, "member_angle", text="Angle")
 
 			box_members.prop(phaenotyp, "material", text="Material")
 			if phaenotyp.material == "custom":
@@ -385,7 +380,7 @@ def members(layout):
 				if calculation_type != "geometrical":
 					box_members.label(text="E = " + str(material.current["E"]) + " kN/cm²")
 
-				if calculation_type not in ["geometrical", "force_distribution"]:
+				if calculation_type not in ['geometrical']:
 					box_members.label(text="G = " + str(material.current["G"]) + " kN/cm²")
 
 				box_members.label(text="rho = " + str(material.current["rho"]) + " g/cm3")
@@ -393,7 +388,7 @@ def members(layout):
 				if calculation_type != "geometrical":
 					box_members.label(text="Acceptable sigma = " + str(material.current["acceptable_sigma"]) + " kN/cm²")
 
-				if calculation_type not in ["geometrical", "force_distribution"]:
+				if calculation_type not in ['geometrical']:
 					box_members.label(text="Acceptable shear = " + str(material.current["acceptable_shear"]) + " kN/cm²")
 					box_members.label(text="Acceptable torsion = " + str(material.current["acceptable_torsion"]) + " kN/cm²")
 					box_members.label(text="Acceptable sigmav = " + str(material.current["acceptable_sigmav"]) + " kN/cm²")
@@ -402,14 +397,13 @@ def members(layout):
 				box_members.label(text="Iy = " + str(round(material.current["Iy"], 4)) + " cm⁴")
 				box_members.label(text="Iz = " + str(round(material.current["Iz"], 4)) + " cm⁴")
 
-			if calculation_type not in ["geometrical", "force_distribution"]:
+			if calculation_type not in ['geometrical']:
 				box_members.label(text="J = " + str(round(material.current["J"], 4)) + " cm⁴")
 
 			box_members.label(text="A = " + str(round(material.current["A"], 4)) + " cm²")
 			box_members.label(text="Weight = " + str(round(material.current["weight_A"], 4)) + " kg/m")
 			
-			if calculation_type != "force_distribution":
-				box_members.prop(phaenotyp, "psf_members", text="Partial safety factor")
+			box_members.prop(phaenotyp, "psf_members", text="Partial safety factor")
 				
 			box_members.operator("wm.set_member", text="Set")
 
@@ -441,85 +435,84 @@ def quads(layout):
 	if data:
 		if data["panel_state"]["supports"]:
 			# define material and geometry
-			if calculation_type != "force_distribution":
-				box_quads = layout.box()
-				box_quads.label(text="Quads:")
+			box_quads = layout.box()
+			box_quads.label(text="Quads:")
 				
-				box_quads.prop(phaenotyp, "thickness", text="Thickness")
+			box_quads.prop(phaenotyp, "thickness", text="Thickness")
 				
-				box_quads.prop(phaenotyp, "material_quads", text="")
+			box_quads.prop(phaenotyp, "material_quads", text="")
 				
-				if phaenotyp.material_quads == "custom":
-					box_quads.prop(phaenotyp, "E_quads", text="Modulus of elasticity kN/cm²")
-					box_quads.prop(phaenotyp, "G_quads", text="Modulus of elasticity kN/cm²")
-					box_quads.prop(phaenotyp, "nu_quads", text="Poisson's ratio")
-					box_quads.prop(phaenotyp, "rho_quads", text="Density g/cm3")
+			if phaenotyp.material_quads == "custom":
+				box_quads.prop(phaenotyp, "E_quads", text="Modulus of elasticity kN/cm²")
+				box_quads.prop(phaenotyp, "G_quads", text="Modulus of elasticity kN/cm²")
+				box_quads.prop(phaenotyp, "nu_quads", text="Poisson's ratio")
+				box_quads.prop(phaenotyp, "rho_quads", text="Density g/cm3")
 					
-					material.current_quads["E"] = phaenotyp.E_quads
-					material.current_quads["G"] = phaenotyp.G_quads
-					material.current_quads["nu"] = phaenotyp.nu_quads
-					material.current_quads["rho"] = phaenotyp.rho_quads
+				material.current_quads["E"] = phaenotyp.E_quads
+				material.current_quads["G"] = phaenotyp.G_quads
+				material.current_quads["nu"] = phaenotyp.nu_quads
+				material.current_quads["rho"] = phaenotyp.rho_quads
 					
-					material.current_quads["acceptable_sigma"] = phaenotyp.acceptable_sigma_quads
-					material.current_quads["acceptable_shear"] = phaenotyp.acceptable_shear_quads
-					material.current_quads["acceptable_sigmav"] = phaenotyp.acceptable_sigmav_quads
-					material.current_quads["knick_model"] = phaenotyp.knick_model_quads
+				material.current_quads["acceptable_sigma"] = phaenotyp.acceptable_sigma_quads
+				material.current_quads["acceptable_shear"] = phaenotyp.acceptable_shear_quads
+				material.current_quads["acceptable_sigmav"] = phaenotyp.acceptable_sigmav_quads
+				material.current_quads["knick_model"] = phaenotyp.knick_model_quads
 					
-					box_quads.label(text="Weight = " + str(round(phaenotyp.rho_quads*phaenotyp.thickness*10, 4)) + " kg/m²")
+				box_quads.label(text="Weight = " + str(round(phaenotyp.rho_quads*phaenotyp.thickness*10, 4)) + " kg/m²")
 
-				else:
-					# pass input form library to data
-					for mat in material.library_quads:
-						if phaenotyp.material_quads == mat[0]: # select correct material
-							# current setting passed from gui
-							# (because a property can not be set in gui)
+			else:
+				# pass input form library to data
+				for mat in material.library_quads:
+					if phaenotyp.material_quads == mat[0]: # select correct material
+						# current setting passed from gui
+						# (because a property can not be set in gui)
 							
-							E = mat[2]
-							G = mat[3]
-							nu = mat[4]
-							rho = mat[5]
+						E = mat[2]
+						G = mat[3]
+						nu = mat[4]
+						rho = mat[5]
 							
-							acceptable_sigma = mat[6]
-							acceptable_shear = mat[7]
-							acceptable_sigmav = mat[8]
-							knick_model = mat[9]
+						acceptable_sigma = mat[6]
+						acceptable_shear = mat[7]
+						acceptable_sigmav = mat[8]
+						knick_model = mat[9]
 							
-							material.current_quads["E"] = E
-							material.current_quads["G"] = G
-							material.current_quads["nu"] = nu
-							material.current_quads["rho"] = rho
+						material.current_quads["E"] = E
+						material.current_quads["G"] = G
+						material.current_quads["nu"] = nu
+						material.current_quads["rho"] = rho
 							
-							material.current_quads["acceptable_sigma"] = acceptable_sigma
-							material.current_quads["acceptable_shear"] = acceptable_shear
-							material.current_quads["acceptable_sigmav"] = acceptable_sigmav
-							material.current_quads["knick_model"] = knick_model
+						material.current_quads["acceptable_sigma"] = acceptable_sigma
+						material.current_quads["acceptable_shear"] = acceptable_shear
+						material.current_quads["acceptable_sigmav"] = acceptable_sigmav
+						material.current_quads["knick_model"] = knick_model
 							
-							box_quads.label(text="E = " + str(E) + " kN/cm²")
-							box_quads.label(text="G = " + str(G) + " kN/cm²")
-							box_quads.label(text="nu = " + str(nu))
-							box_quads.label(text="rho = " + str(rho) + " g/cm³")
+						box_quads.label(text="E = " + str(E) + " kN/cm²")
+						box_quads.label(text="G = " + str(G) + " kN/cm²")
+						box_quads.label(text="nu = " + str(nu))
+						box_quads.label(text="rho = " + str(rho) + " g/cm³")
 							
-							box_quads.label(text="acceptable_sigma = " + str(acceptable_sigma) + " kN/cm³")
-							box_quads.label(text="acceptable_shear = " + str(acceptable_shear) + " kN/cm³")
-							box_quads.label(text="acceptable_sigmav = " + str(acceptable_sigmav) + " kN/cm³")
-							box_quads.label(text="Buckling curve = " + str(knick_model))
+						box_quads.label(text="acceptable_sigma = " + str(acceptable_sigma) + " kN/cm³")
+						box_quads.label(text="acceptable_shear = " + str(acceptable_shear) + " kN/cm³")
+						box_quads.label(text="acceptable_sigmav = " + str(acceptable_sigmav) + " kN/cm³")
+						box_quads.label(text="Buckling curve = " + str(knick_model))
 					
-					box_quads.label(text="Weight = " + str(round(rho*phaenotyp.thickness*10, 4)) + " kg/m²")
+				box_quads.label(text="Weight = " + str(round(rho*phaenotyp.thickness*10, 4)) + " kg/m²")
 				
-				box_quads.prop(phaenotyp, "psf_quads", text="Partial safety factor")
-				box_quads.operator("wm.set_quad", text="Set")
+			box_quads.prop(phaenotyp, "psf_quads", text="Partial safety factor")
+			box_quads.operator("wm.set_quad", text="Set")
 
-				# display amount of defined faces
-				amount = len(data["quads"])
-				if amount > 0:
-					text = str(amount) + " faces set as quads."
-					box_quads.label(text=text)
+			# display amount of defined faces
+			amount = len(data["quads"])
+			if amount > 0:
+				text = str(amount) + " faces set as quads."
+				box_quads.label(text=text)
 				
-					data["panel_state"]["quads"] = True
+				data["panel_state"]["quads"] = True
 
-				# disable box
-				if data["panel_grayed"]["quads"]:
-					box_quads.enabled = False
+			# disable box
+			if data["panel_grayed"]["quads"]:
+				box_quads.enabled = False
 
 def loads(layout):
 	'''
@@ -545,7 +538,7 @@ def loads(layout):
 				box_loads.prop(phaenotyp, "load_FY", text="Axial y")
 				box_loads.prop(phaenotyp, "load_FZ", text="Axial z")
 			
-				if calculation_type not in ["geometrical", "force_distribution"]:
+				if calculation_type not in ['geometrical']:
 					box_loads.prop(phaenotyp, "load_MX", text="Moment x")
 					box_loads.prop(phaenotyp, "load_MY", text="Moment y")
 					box_loads.prop(phaenotyp, "load_MZ", text="Moment z")
@@ -555,7 +548,7 @@ def loads(layout):
 				box_loads.prop(phaenotyp, "load_FY", text="Axial y")
 				box_loads.prop(phaenotyp, "load_FZ", text="Axial z")
 
-				if calculation_type not in ["geometrical", "force_distribution"]:
+				if calculation_type not in ['geometrical']:
 					box_loads.prop(phaenotyp, "load_Fx", text="Axial x local")
 					box_loads.prop(phaenotyp, "load_Fy", text="Axial y local")
 					box_loads.prop(phaenotyp, "load_Fz", text="Axial z local")
@@ -565,8 +558,7 @@ def loads(layout):
 				box_loads.prop(phaenotyp, "load_projected", text="Projected (Like snow)")
 				box_loads.prop(phaenotyp, "load_area_z", text="Area z (Like weight of facade)")
 			
-			if calculation_type != "force_distribution":
-				box_loads.prop(phaenotyp, "psf_loads", text="Partial safety factor")
+			box_loads.prop(phaenotyp, "psf_loads", text="Partial safety factor")
 			
 			box_loads.operator("wm.set_load", text="Set")
 
@@ -716,15 +708,12 @@ def single_frame(layout):
 
 					result = data["done"].get(str(frame))
 					if result:
-						if calculation_type == "force_distribution":
-							box_opt.operator("wm.optimize_approximate", text="Members approximate")
-						else:
-							if members:
-								box_opt.prop(phaenotyp, "optimization_pn", text="")
-								box_opt.operator("wm.optimize_members", text="Optimize Members")
-							if quads:
-								box_opt.operator("wm.optimize_quads_approximate", text="Quads approximate")
-								box_opt.operator("wm.optimize_quads_utilization", text="Quads utilization")
+						if members:
+							box_opt.prop(phaenotyp, "optimization_pn", text="")
+							box_opt.operator("wm.optimize_members", text="Optimize Members")
+						if quads:
+							box_opt.operator("wm.optimize_quads_approximate", text="Quads approximate")
+							box_opt.operator("wm.optimize_quads_utilization", text="Quads utilization")
 					else:
 						box_opt.label(text="Run single analysis first.")
 
@@ -775,14 +764,11 @@ def animation(layout):
 					box_optimization = layout.box()
 					box_optimization.label(text="Optimization:")
 					if phaenotyp.calculation_type != "geometrical":
-						if calculation_type == "force_distribution":
-							box_optimization.prop(phaenotyp, "optimization_fd", text="")
-						else:
-							if members:
-								box_optimization.prop(phaenotyp, "optimization_pn", text="")
-							if quads:
-								box_optimization.prop(phaenotyp, "optimization_quads", text="")
-						if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+						if members:
+							box_optimization.prop(phaenotyp, "optimization_pn", text="")
+						if quads:
+							box_optimization.prop(phaenotyp, "optimization_quads", text="")
+						if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 							box_optimization.prop(phaenotyp, "animation_optimization_type", text="")
 							box_optimization.prop(phaenotyp, "optimization_amount", text="Amount of sectional optimization")
 
@@ -822,14 +808,11 @@ def bruteforce(layout):
 						box_optimization = layout.box()
 						box_optimization.label(text="Optimization:")
 						if phaenotyp.calculation_type != "geometrical":
-							if calculation_type == "force_distribution":
-								box_optimization.prop(phaenotyp, "optimization_fd", text="")
-							else:
-								if members:
-									box_optimization.prop(phaenotyp, "optimization_pn", text="")
-								if quads:
-									box_optimization.prop(phaenotyp, "optimization_quads", text="")
-							if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+							if members:
+								box_optimization.prop(phaenotyp, "optimization_pn", text="")
+							if quads:
+								box_optimization.prop(phaenotyp, "optimization_quads", text="")
+							if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 								#box_optimization.prop(phaenotyp, "animation_optimization_type", text="")
 								box_optimization.prop(phaenotyp, "optimization_amount", text="Amount of sectional optimization")
 
@@ -875,19 +858,16 @@ def bruteforce(layout):
 						split.prop(phaenotyp, "fitness_deflection_members", text="Deflection members")
 						split.prop(phaenotyp, "fitness_deflection_members_invert", text="Invert")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							col = box_fitness.column()
-							split = col.split()
-							split.prop(phaenotyp, "fitness_deflection_quads", text="Deflection quads")
-							split.prop(phaenotyp, "fitness_deflection_quads_invert", text="Invert")
+						col = box_fitness.column()
+						split = col.split()
+						split.prop(phaenotyp, "fitness_deflection_quads", text="Deflection quads")
+						split.prop(phaenotyp, "fitness_deflection_quads_invert", text="Invert")
 												
 						box_fitness.prop(phaenotyp, "fitness_average_sigma_members", text="Sigma members")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							box_fitness.prop(phaenotyp, "fitness_average_sigmav_quads", text="Sigmav quads")
+						box_fitness.prop(phaenotyp, "fitness_average_sigmav_quads", text="Sigmav quads")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							box_fitness.prop(phaenotyp, "fitness_average_strain_energy", text="Strain energy (members only)")
+						box_fitness.prop(phaenotyp, "fitness_average_strain_energy", text="Strain energy (members only)")
 
 					box_shape_keys = layout.box()
 					box_shape_keys.label(text="Shape keys:")
@@ -951,14 +931,11 @@ def genetic_algorithm(layout):
 						box_optimization = layout.box()
 						box_optimization.label(text="Optimization:")
 						if phaenotyp.calculation_type != "geometrical":
-							if calculation_type == "force_distribution":
-								box_optimization.prop(phaenotyp, "optimization_fd", text="")
-							else:
-								if members:
-									box_optimization.prop(phaenotyp, "optimization_pn", text="")
-								if quads:
-									box_optimization.prop(phaenotyp, "optimization_quads", text="")
-							if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+							if members:
+								box_optimization.prop(phaenotyp, "optimization_pn", text="")
+							if quads:
+								box_optimization.prop(phaenotyp, "optimization_quads", text="")
+							if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 								#box_optimization.prop(phaenotyp, "animation_optimization_type", text="")
 								box_optimization.prop(phaenotyp, "optimization_amount", text="Amount of sectional optimization")
 
@@ -1004,19 +981,16 @@ def genetic_algorithm(layout):
 						split.prop(phaenotyp, "fitness_deflection_members", text="Deflection members")
 						split.prop(phaenotyp, "fitness_deflection_members_invert", text="Invert")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							col = box_fitness.column()
-							split = col.split()
-							split.prop(phaenotyp, "fitness_deflection_quads", text="Deflection quads")
-							split.prop(phaenotyp, "fitness_deflection_quads_invert", text="Invert")
+						col = box_fitness.column()
+						split = col.split()
+						split.prop(phaenotyp, "fitness_deflection_quads", text="Deflection quads")
+						split.prop(phaenotyp, "fitness_deflection_quads_invert", text="Invert")
 												
 						box_fitness.prop(phaenotyp, "fitness_average_sigma_members", text="Sigma members")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							box_fitness.prop(phaenotyp, "fitness_average_sigmav_quads", text="Sigmav quads")
+						box_fitness.prop(phaenotyp, "fitness_average_sigmav_quads", text="Sigmav quads")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							box_fitness.prop(phaenotyp, "fitness_average_strain_energy", text="Strain energy (members only)")
+						box_fitness.prop(phaenotyp, "fitness_average_strain_energy", text="Strain energy (members only)")
 
 					box_shape_keys = layout.box()
 					box_shape_keys.label(text="Shape keys:")
@@ -1082,14 +1056,11 @@ def bayesian_modeling(layout):
 						box_optimization = layout.box()
 						box_optimization.label(text="Optimization:")
 						if phaenotyp.calculation_type != "geometrical":
-							if calculation_type == "force_distribution":
-								box_optimization.prop(phaenotyp, "optimization_fd", text="")
-							else:
-								if members:
-									box_optimization.prop(phaenotyp, "optimization_pn", text="")
-								if quads:
-									box_optimization.prop(phaenotyp, "optimization_quads", text="")
-							if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+							if members:
+								box_optimization.prop(phaenotyp, "optimization_pn", text="")
+							if quads:
+								box_optimization.prop(phaenotyp, "optimization_quads", text="")
+							if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 								#box_optimization.prop(phaenotyp, "animation_optimization_type", text="")
 								box_optimization.prop(phaenotyp, "optimization_amount", text="Amount of sectional optimization")
 
@@ -1135,19 +1106,16 @@ def bayesian_modeling(layout):
 						split.prop(phaenotyp, "fitness_deflection_members", text="Deflection members")
 						split.prop(phaenotyp, "fitness_deflection_members_invert", text="Invert")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							col = box_fitness.column()
-							split = col.split()
-							split.prop(phaenotyp, "fitness_deflection_quads", text="Deflection quads")
-							split.prop(phaenotyp, "fitness_deflection_quads_invert", text="Invert")
+						col = box_fitness.column()
+						split = col.split()
+						split.prop(phaenotyp, "fitness_deflection_quads", text="Deflection quads")
+						split.prop(phaenotyp, "fitness_deflection_quads_invert", text="Invert")
 												
 						box_fitness.prop(phaenotyp, "fitness_average_sigma_members", text="Sigma members")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							box_fitness.prop(phaenotyp, "fitness_average_sigmav_quads", text="Sigmav quads")
+						box_fitness.prop(phaenotyp, "fitness_average_sigmav_quads", text="Sigmav quads")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							box_fitness.prop(phaenotyp, "fitness_average_strain_energy", text="Strain energy (members only)")
+						box_fitness.prop(phaenotyp, "fitness_average_strain_energy", text="Strain energy (members only)")
 
 					box_shape_keys = layout.box()
 					box_shape_keys.label(text="Shape keys:")
@@ -1162,7 +1130,8 @@ def bayesian_modeling(layout):
 					if basics.external_libs_loaded:
 						box_start.operator("wm.bm_start", text="Start")
 					else:
-						box_start.operator("wm.bm_install", text="Install")
+						box_start.label(text="Bayesian dependencies are missing", icon="ERROR")
+						box_start.label(text="Reinstall the complete Extension ZIP")
 
 					if len(data["individuals"]) > 0 and not bpy.context.screen.is_animation_playing:
 						box_select = layout.box()
@@ -1265,14 +1234,11 @@ def gradient_descent(layout):
 						box_optimization = layout.box()
 						box_optimization.label(text="Optimization:")
 						if phaenotyp.calculation_type != "geometrical":
-							if calculation_type == "force_distribution":
-								box_optimization.prop(phaenotyp, "optimization_fd", text="")
-							else:
-								if members:
-									box_optimization.prop(phaenotyp, "optimization_pn", text="")
-								if quads:
-									box_optimization.prop(phaenotyp, "optimization_quads", text="")
-							if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_fd != "none" or phaenotyp.optimization_quads != "none":
+							if members:
+								box_optimization.prop(phaenotyp, "optimization_pn", text="")
+							if quads:
+								box_optimization.prop(phaenotyp, "optimization_quads", text="")
+							if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
 								#box_optimization.prop(phaenotyp, "animation_optimization_type", text="")
 								box_optimization.prop(phaenotyp, "optimization_amount", text="Amount of sectional optimization")
 
@@ -1318,19 +1284,16 @@ def gradient_descent(layout):
 						split.prop(phaenotyp, "fitness_deflection_members", text="Deflection members")
 						split.prop(phaenotyp, "fitness_deflection_members_invert", text="Invert")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							col = box_fitness.column()
-							split = col.split()
-							split.prop(phaenotyp, "fitness_deflection_quads", text="Deflection quads")
-							split.prop(phaenotyp, "fitness_deflection_quads_invert", text="Invert")
+						col = box_fitness.column()
+						split = col.split()
+						split.prop(phaenotyp, "fitness_deflection_quads", text="Deflection quads")
+						split.prop(phaenotyp, "fitness_deflection_quads_invert", text="Invert")
 												
 						box_fitness.prop(phaenotyp, "fitness_average_sigma_members", text="Sigma members")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							box_fitness.prop(phaenotyp, "fitness_average_sigmav_quads", text="Sigmav quads")
+						box_fitness.prop(phaenotyp, "fitness_average_sigmav_quads", text="Sigmav quads")
 						
-						if phaenotyp.calculation_type != "force_distribution":
-							box_fitness.prop(phaenotyp, "fitness_average_strain_energy", text="Strain energy (members only)")
+						box_fitness.prop(phaenotyp, "fitness_average_strain_energy", text="Strain energy (members only)")
 
 					box_shape_keys = layout.box()
 					box_shape_keys.label(text="Shape keys:")
@@ -1380,36 +1343,27 @@ def visualization(layout):
 		if members:
 			box_viz.prop(phaenotyp, "viz_show_members", text="Members")
 		
-		if phaenotyp.calculation_type == "force_distribution":
+		if members:
 			if phaenotyp.viz_show_members == True:
-				box_viz.prop(phaenotyp, "forces_fd", text="")
+				box_viz.prop(phaenotyp, "forces_pn", text="")
 				box_viz.operator("wm.get_boundaries", text="Get boundaries")
-				box_viz.prop(phaenotyp, "viz_boundaries_members", text="Boundaries members")				
-				box_viz.prop(phaenotyp, "viz_scale", text="Scale force", slider=True)
-		else:
-			if members:
-				if phaenotyp.viz_show_members == True:
-					box_viz.prop(phaenotyp, "forces_pn", text="")
-					box_viz.operator("wm.get_boundaries", text="Get boundaries")
-					box_viz.prop(phaenotyp, "viz_boundaries_members", text="Boundaries members")
+				box_viz.prop(phaenotyp, "viz_boundaries_members", text="Boundaries members")
 					
-					box_viz.prop(phaenotyp, "viz_scale", text="Scale force", slider=True)
-					if phaenotyp.calculation_type != "force_distribution":
-						box_viz.prop(phaenotyp, "viz_deflection_scale", text="Scale deformation")
-						box_viz.prop(phaenotyp, "viz_deflection", text="Deflected / original", slider=True)
+				box_viz.prop(phaenotyp, "viz_scale", text="Scale force", slider=True)
+				box_viz.prop(phaenotyp, "viz_deflection_scale", text="Scale deformation")
+				box_viz.prop(phaenotyp, "viz_deflection", text="Deflected / original", slider=True)
 				
+		if quads:
 			if quads:
-				if quads:
-					box_viz.prop(phaenotyp, "viz_show_quads", text="Quads")
-					if phaenotyp.viz_show_quads == True:
-						box_viz.prop(phaenotyp, "forces_quads", text="")
-						box_viz.operator("wm.get_boundaries", text="Get boundaries")
-						box_viz.prop(phaenotyp, "viz_boundaries_quads", text="Boundaries quads")
+				box_viz.prop(phaenotyp, "viz_show_quads", text="Quads")
+				if phaenotyp.viz_show_quads == True:
+					box_viz.prop(phaenotyp, "forces_quads", text="")
+					box_viz.operator("wm.get_boundaries", text="Get boundaries")
+					box_viz.prop(phaenotyp, "viz_boundaries_quads", text="Boundaries quads")
 						
-						box_viz.prop(phaenotyp, "viz_scale", text="Scale force", slider=True)
-						if phaenotyp.calculation_type != "force_distribution":
-							box_viz.prop(phaenotyp, "viz_deflection_scale", text="Scale deformation")
-							box_viz.prop(phaenotyp, "viz_deflection", text="Deflected / original", slider=True)
+					box_viz.prop(phaenotyp, "viz_scale", text="Scale force", slider=True)
+					box_viz.prop(phaenotyp, "viz_deflection_scale", text="Scale deformation")
+					box_viz.prop(phaenotyp, "viz_deflection", text="Deflected / original", slider=True)
 		
 		# stresslines
 		if quads:
@@ -1526,14 +1480,11 @@ def selection(layout):
 	if phaenotyp.calculation_type != "geometrical":
 		box_selection = layout.box()
 		box_selection.label(text="Selection:")
-		if phaenotyp.calculation_type == "force_distribution":
-			box_selection.prop(phaenotyp, "selection_key_fd", text="")
+		box_selection.prop(phaenotyp, "selection_type", text="Type:")
+		if phaenotyp.selection_type == "member":
+			box_selection.prop(phaenotyp, "selection_key_pn", text="Key:")
 		else:
-			box_selection.prop(phaenotyp, "selection_type", text="Type:")
-			if phaenotyp.selection_type == "member":
-				box_selection.prop(phaenotyp, "selection_key_pn", text="Key:")
-			else:
-				box_selection.prop(phaenotyp, "selection_key_quads", text="Key:")
+			box_selection.prop(phaenotyp, "selection_key_quads", text="Key:")
 			
 		box_selection.prop(phaenotyp, "selection_compare", text="Compare:")
 		box_selection.prop(phaenotyp, "selection_value", text="Value:")
@@ -1579,16 +1530,13 @@ def report(layout):
 	box_report.label(text="Report:")
 
 	if phaenotyp.calculation_type != "geometrical":
-		if phaenotyp.calculation_type != "force_distribution":
-			if len(data["members"]) > 0:
-				box_report.operator("wm.report_members", text="members")
-				box_report.operator("wm.report_frames", text="frames")
-			if len(data["quads"]) > 0:
-				box_report.operator("wm.report_quads", text="quads")
-		else:
-			box_report.operator("wm.report_combined", text="combined")
+		if len(data["members"]) > 0:
+			box_report.operator("wm.report_members", text="members")
+			box_report.operator("wm.report_frames", text="frames")
+		if len(data["quads"]) > 0:
+			box_report.operator("wm.report_quads", text="quads")
 	else:
-		box_report.label(text="No report for members, frames or combined available in geometrical mode.")
+		box_report.label(text="No structural reports available in geometrical mode.")
 
 	# if ga or gd
 	individuals = data.get("individuals")
