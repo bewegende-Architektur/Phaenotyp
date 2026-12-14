@@ -1,11 +1,22 @@
 import bpy
 import bmesh
-from math import sqrt, radians, degrees, pi, atan2
+from math import sqrt, radians, degrees, pi, atan2, isclose
 from . import basics, operators, material
 from mathutils import Color, Vector, Matrix
 import os
 
 c = Color()
+MIN_COLOR_LIMIT = 0.001
+
+def quad_color_limit(quads, field, frames):
+	"""Use the same scale on both surfaces of a plate."""
+	limit = MIN_COLOR_LIMIT
+	for quad in quads:
+		for side in ("_1", "_2"):
+			results = quad[field + side]
+			for frame in frames:
+				limit = max(limit, abs(results.get(frame, 0.0)))
+	return limit
 
 # variable to pass all stuff that needs to be fixed
 to_be_fixed = None
@@ -148,6 +159,7 @@ def volume(mesh):
 	bm = bmesh.new()
 	bm.from_mesh(mesh)
 	frame_volume = bm.calc_volume()
+	bm.free()
 
 	return frame_volume
 
@@ -224,22 +236,11 @@ def rise(vertices):
 	:param vertices: Vertices of the given structure.
 	:return frame_rise: Rise as float
 	'''
-	highest = 0
-	lowest = 0
+	if not vertices:
+		return 0.0
+	heights = [vertex.co.z for vertex in vertices]
+	return max(heights) - min(heights)
 
-	for vertex in vertices:
-		z = vertex.co[2]
-
-		# find highest
-		if z > highest:
-			highest = z
-
-		# find lowest
-		if z < lowest:
-			lowest = z
-
-	frame_rise = highest-lowest
-	return frame_rise
 
 def span(vertices, supports):
 	'''
@@ -268,35 +269,19 @@ def span(vertices, supports):
 	return frame_span
 
 def cantilever(vertices, supports):
-	# get cantilever of frame
-	# (lowest distance from all vertices to all supports)
-	highest = 0
+	"""Maximum distance to the nearest support, including zero at supports."""
+	points = [vertices[int(index)].co for index in supports]
+	if not points:
+		return 0.0
+	return max(min((vertex.co - point).length for point in points) for vertex in vertices)
 
-	for vertex in vertices:
-		to_closest_support = float('inf')
-		for support in supports:
-			vertex_co = vertex.co
-			support_co = vertices[int(support)].co
 
-			if vertex_co != support_co:
-				dist_v = support_co - vertex_co
-				dist = dist_v.length
-
-				# find highest
-				if dist < to_closest_support:
-					to_closest_support = dist
-
-		# find highest
-		if to_closest_support > highest:
-			highest = to_closest_support
-
-	frame_cantilever = highest
-
-	# return 0 if there is only one support
-	if frame_cantilever == float('inf'):
-		frame_cantilever = 0
-
-	return frame_cantilever
+def apply_frame_chromosome(data, frame):
+	individual = data.get("individuals", {}).get(str(frame))
+	if individual and data["structure"].data.shape_keys:
+		keys = data["structure"].data.shape_keys.key_blocks
+		if len(keys) == len(individual["chromosome"]) + 1:
+			set_shape_keys(keys, individual["chromosome"])
 
 def set_shape_keys(shape_keys, chromosome):
 	for id, key in enumerate(shape_keys):
@@ -456,6 +441,41 @@ def create_supports(structure_obj, supports):
 
 	mesh.from_pydata(verts, edges, faces)
 
+def normal_angles(mesh, members):
+	"""Resolve the profile height against the surface normal in world space."""
+	angles = {}
+	targets = [(key, m) for key, m in members.items() if m["orientation"] == "normal"]
+	if not targets:
+		return angles
+	on_surface = {loop.vertex_index for loop in mesh.loops}
+	for key, member in targets:
+		angles[key] = member["angle_first"]
+		i, j = member["vertex_0_id"], member["vertex_1_id"]
+		if i not in on_surface or j not in on_surface:
+			continue
+		start, end = mesh.vertices[i].co, mesh.vertices[j].co
+		tangent = (end - start).normalized()
+		normal = mesh.vertices[i].normal + mesh.vertices[j].normal
+		normal -= tangent * normal.dot(tangent)
+		if normal.length < 1e-6 or not tangent.length:
+			continue
+		# PyNite's local Y at zero rotation, expressed in Blender coordinates.
+		if isclose(start.x, end.x) and isclose(start.y, end.y):
+			y = Vector((-1 if end.z > start.z else 1, 0, 0))
+		else:
+			y = tangent.cross(Vector((0, 0, 1))).cross(tangent).normalized()
+		z = y.cross(tangent)  # Blender -> PyNite exchanges Y and Z
+		angles[key] += degrees(atan2(normal.dot(z), normal.dot(y)))
+	return angles
+
+
+def _profile_angle_weight(angle, start, end):
+	# A vertical PyNite member starts with its local Y along world X,
+	# while the Blender curve starts along world Y.
+	if isclose(start[0], end[0]) and isclose(start[1], end[1]):
+		angle += 90
+	return (angle % 360) * 0.001
+
 def create_members(structure_obj, members):
 	# create mesh and object
 	scene = bpy.context.scene
@@ -474,11 +494,21 @@ def create_members(structure_obj, members):
 	edges = []
 	faces = []
 
-	# like suggested here by Gorgious and CodeManX:
-	# https://blender.stackexchange.com/questions/6155/how-to-convert-coordinates-from-vertex-to-world-space
-	mat = structure_obj.matrix_world
-
-	structure_obj_vertices = structure_obj.data.vertices
+	# Use the same world-space normals as the solver, including shape keys.
+	if any(m["orientation"] == "normal" for m in members.values()):
+		evaluated = structure_obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+		surface = evaluated.to_mesh()
+		try:
+			surface.transform(evaluated.matrix_world)
+			surface.update()
+			positions = [v.co.copy() for v in surface.vertices]
+			angles = normal_angles(surface, members)
+		finally:
+			evaluated.to_mesh_clear()
+	else:
+		world = structure_obj.matrix_world
+		positions = [world @ v.co for v in structure_obj.data.vertices]
+		angles = {}
 
 	len_verts = 0
 
@@ -490,10 +520,8 @@ def create_members(structure_obj, members):
 		vertex_0_id = member["vertex_0_id"]
 		vertex_1_id = member["vertex_1_id"]
 
-		# like suggested here by Gorgious and CodeManX:
-		# https://blender.stackexchange.com/questions/6155/how-to-convert-coordinates-from-vertex-to-world-space
-		vertex_0_co = mat @ structure_obj_vertices[vertex_0_id].co
-		vertex_1_co = mat @ structure_obj_vertices[vertex_1_id].co
+		vertex_0_co = positions[vertex_0_id]
+		vertex_1_co = positions[vertex_1_id]
 
 		# create vertices
 		for i in range(11):
@@ -531,11 +559,11 @@ def create_members(structure_obj, members):
 	# create material
 	material_name =  "<Phaenotyp>members"
 	member_material = bpy.data.materials.get(material_name)
-	if member_material == None:
-		mat = bpy.data.materials.new(material_name)
+	if member_material is None:
+		member_material = bpy.data.materials.new(material_name)
 		
-		mat.use_nodes = True
-		nodetree = mat.node_tree
+		member_material.use_nodes = True
+		nodetree = member_material.node_tree
 
 		# add color attribute
 		ca = nodetree.nodes.new(type="ShaderNodeVertexColor")
@@ -544,11 +572,11 @@ def create_members(structure_obj, members):
 		ca.layer_name = "force"
 
 		# connect to color attribute to base color
-		input = mat.node_tree.nodes['Principled BSDF'].inputs['Base Color']
+		input = member_material.node_tree.nodes['Principled BSDF'].inputs['Base Color']
 		output = ca.outputs['Color']
 		nodetree.links.new(input, output)
 	
-	obj.data.materials.append(bpy.data.materials.get(material_name))
+	obj.data.materials.append(member_material)
 	obj.active_material_index = len(obj.data.materials) - 1
 	
 	# create modifiere if not existing
@@ -627,51 +655,9 @@ def create_members(structure_obj, members):
 		height_group.add(vertex_ids, height * 0.01, 'REPLACE')
 		width_group.add(vertex_ids, width * 0.01, 'REPLACE')
 			
-		# claculate angle depending on the normal
-		if member["orientation"] == "normal":
-			vertex_0 = structure_obj_vertices[member["vertex_0_id"]]
-			vertex_1 = structure_obj_vertices[member["vertex_1_id"]]
-
-			# Kante
-			v_0 = structure_obj.matrix_world @ vertex_0.co
-			v_1 = structure_obj.matrix_world @ vertex_1.co
-
-			# Normale
-			n_0 = structure_obj.matrix_world.to_3x3() @ vertex_0.normal
-			n_1 = structure_obj.matrix_world.to_3x3() @ vertex_1.normal
-			avg_normal = (n_0 + n_1).normalized()
-
-			# Tangente entlang der Kante
-			tangent = (v_1 - v_0).normalized()
-
-			# Fallback-Achse für Aufbau lokalen Systems (globale Z)
-			fallback = Vector((0, 0, 1))
-
-			# Sicherstellen, dass Kreuzprodukt funktioniert (nicht parallel)
-			if abs(tangent.dot(fallback)) > 0.99:
-				fallback = Vector((0, 1, 0))
-
-			# Lokales Koordinatensystem (x, y, z): garantiert rechtshändig
-			z_axis = tangent
-			x_axis = fallback.cross(z_axis).normalized()
-			y_axis = z_axis.cross(x_axis).normalized()
-
-			# Matrix Welt → Lokales Profilkoordinatensystem
-			local_matrix = Matrix((x_axis, y_axis, z_axis)).transposed()
-
-			# Transformiere avg_normal in lokalen Raum
-			local_vec = local_matrix.inverted() @ avg_normal
-
-			# Jetzt kommt's: atan2(y, x) gibt den Winkel **im lokalen Koordinatensystem**
-			angle = degrees(atan2(-local_vec.y, local_vec.x)) % 360
-
-			# Optional angle offset
-			angle = angle + angle_value
-			angle = angle * 0.001
-				
-		else:
-			angle = angle_value * 0.001
-			
+		start = positions[member["vertex_0_id"]]
+		end = positions[member["vertex_1_id"]]
+		angle = _profile_angle_weight(angles.get(id, angle_value), start, end)
 		angle_group.add(vertex_ids, angle, 'REPLACE')
 
 def create_quads(structure_obj, quads):
@@ -1021,7 +1007,13 @@ def create_stresslines(structure_obj, quads):
 	radius_group.add(ids, 0, 'REPLACE')
 		
 def update_translation():
-	phaenotyp = bpy.context.scene.phaenotyp
+	scene = bpy.context.scene
+	phaenotyp = scene.phaenotyp
+	# A shape search compares independent candidates. Do not advance a
+	# cumulative simulation when applying or revisiting their chromosomes.
+	if (phaenotyp.calculation_type == "geometrical" and phaenotyp.mode != "transformation"
+			and scene["<Phaenotyp>"]["individuals"]):
+		return
 	
 	# update translation if activated
 	if phaenotyp.assimilate_update == True:
@@ -1047,7 +1039,6 @@ def update_geometry_pre():
 	quads = data["quads"]
 	structure_obj_vertices = data["structure"]
 	frame = bpy.context.scene.frame_current
-	calculation_type = phaenotyp.calculation_type
 
 	for id, member in members.items():
 		id = int(id)
@@ -1064,6 +1055,8 @@ def update_geometry_pre():
 		# update material (like updated when passed from gui in material.py)
 		profile_type = member["profile_type"]
 
+		material.validate_section(profile_type, member["height"][str(frame)], member["width"][str(frame)],
+								  member["wall_thickness"][str(frame)])
 		if profile_type == "round_hollow":
 			diameter = member["height"][str(frame)]
 			wall_thickness = member["wall_thickness"][str(frame)]
@@ -1107,14 +1100,10 @@ def update_geometry_pre():
 			width_i = width - 2 * t
 
 			# Flächenträgheitsmomente
-			member["Iy"][str(frame)] = (height * width**3 - height_i * width_i**3) / 12
-			member["Iz"][str(frame)] = (width * height**3 - width_i * height_i**3) / 12
+			member["Iy"][str(frame)] = (width * height**3 - width_i * height_i**3) / 12
+			member["Iz"][str(frame)] = (height * width**3 - height_i * width_i**3) / 12
 
-			# Dünnwandige Näherung mit Mittellinienmaßen, wie in material.update().
-			h_m = height - t
-			b_m = width - t
-			A_m = h_m * b_m
-			member["J"][str(frame)] = 2 * t * A_m**2 / (h_m + b_m)
+			member["J"][str(frame)] = material.box_torsion(profile_type, height, width, t)[0]
 
 			# Querschnittsfläche
 			member["A"][str(frame)] = height * width - height_i * width_i
@@ -1184,9 +1173,7 @@ def update_geometry_pre():
 			# 1 Teil eigenträgheit des Steges, 2.Teil Steineranteil Steg, 3.Teil. Eigen der beiden Flansche
 			# Querschnittsfläche
 			member["A"][str(frame)] = 2 * width*f + 2*(height-2*f)*ss  #
-			# Näherung für Torsionskonstante eines rechteckigen Hohlprofils (nicht exakt!)
-			# Für t << b,h, mittlere Dicke, Dicke x A/3
-			member["J"][str(frame)] = (2 * f * 0.66) * (2 * width * f + 2 * (height - 2 * f) * ss) / 3
+			member["J"][str(frame)] = material.box_torsion(profile_type, height, width, f)[0]
 			# Gewicht
 			member["weight_A"][str(frame)] = member["A"][str(frame)] * member["rho"] * 0.1
 
@@ -1251,7 +1238,8 @@ def hide_reveal(self, context):
 	
 	
 def rainbow(force, overstress, viz_boundaries, viz_scale):
-	h = force*(-1) / viz_boundaries * viz_scale + 0.333
+	limit = max(MIN_COLOR_LIMIT, abs(viz_boundaries))
+	h = force*(-1) / limit * viz_scale + 0.333
 	if h > 0.666:
 		h = 0.666
 	if h < 0:
@@ -1285,11 +1273,22 @@ def red_blue(force, overstress, viz_boundaries, viz_scale):
 def update_geometry_post():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
+	data = scene.get("<Phaenotyp>")
+	# A stop or a display property callback can occur between two jobs.
+	if not data or phaenotyp.calculation_type == "geometrical" or not basics.frame_done(data, scene.frame_current):
+		return
 	scene_id = data["scene_id"]
 	members = data["members"]
 	structure_obj_vertices = data["structure"]
 	frame = bpy.context.scene.frame_current
+	# All of these also apply to plate-only scenes.
+	viz_deflection = phaenotyp.viz_deflection * 0.01
+	viz_deflection_scale = phaenotyp.viz_deflection_scale
+	viz_boundaries_members = phaenotyp.viz_boundaries_members
+	viz_boundaries_quads = phaenotyp.viz_boundaries_quads
+	viz_scale = phaenotyp.viz_scale / 100
+	viz_stressline_scale = phaenotyp.viz_stressline_scale
+	viz_stressline_length = phaenotyp.viz_stressline_length
 	
 	# if members
 	mesh_for_viz = bpy.data.objects.get("<Phaenotyp>members_" + str(scene_id))
@@ -1305,17 +1304,6 @@ def update_geometry_post():
 			
 		attribute = mesh_for_viz.data.attributes.get("force")
 		
-		viz_deflection = phaenotyp.viz_deflection * 0.01
-		viz_deflection_scale = phaenotyp.viz_deflection_scale
-		
-		viz_boundaries_members = abs(phaenotyp.viz_boundaries_members)
-		viz_boundaries_quads = abs(phaenotyp.viz_boundaries_quads)
-		
-		viz_scale = phaenotyp.viz_scale / 100 # for percentage
-		
-		viz_stressline_scale = phaenotyp.viz_stressline_scale
-		viz_stressline_length = phaenotyp.viz_stressline_length
-		
 		for id, member in members.items():
 			id = int(id)
 
@@ -1325,7 +1313,10 @@ def update_geometry_post():
 			vertex_ids = member["mesh_vertex_ids"]
 			height = member["height"][str(frame)]*0.01
 			width = member["width"][str(frame)]*0.01
-			angle = member["angle"][str(frame)]*0.01
+			# Swapping Y/Z reverses handedness. Unlike the preview, the result
+			# curve runs from the solver's i-node to its j-node.
+			positions = member["initial_positions"][str(frame)]
+			angle = _profile_angle_weight(-member["angle"][str(frame)], positions[0], positions[-1])
 			
 			# pass parameters to vertex groups
 			if height_group: height_group.add(vertex_ids, height, 'REPLACE')
@@ -1336,7 +1327,7 @@ def update_geometry_post():
 
 			for i in range(11):
 				position = member["deflection"][str(frame)][i]
-				initial = member["initial_positions"][str(frame)][10-i]
+				initial = positions[10-i]
 				stored_scales = member.get("deflection_scale", {})
 				stored_scale = stored_scales.get(str(frame), 10.0)
 				if stored_scale == 0:
@@ -1479,8 +1470,6 @@ def update_geometry_post():
 		# change stresslines
 		quads_viz = bpy.data.objects["<Phaenotyp>quads_" + str(scene_id)]
 		quads_vertices = quads_viz.data.vertices
-		quads_faces = quads_viz.data.polygons
-		
 		stress_viz = bpy.data.objects["<Phaenotyp>stresslines_" + str(scene_id)]
 		stress_vertices = stress_viz.data.vertices
 		
@@ -1491,9 +1480,6 @@ def update_geometry_post():
 		radius_group = stress_viz.vertex_groups.get("radius")
 		
 		for id, quad in quads.items():
-			face = quads_faces[quad["face_id_viz"]]
-			normal = face.normal
-			center = face.center
 			thickness = quad["thickness"][str(frame)] * 0.01
 			overstress = quad["overstress"][str(frame)]
 			
@@ -1511,13 +1497,14 @@ def update_geometry_post():
 			e_1 = (v_3_co + v_2_co) / 2
 
 			mid = (e_1 + e_0) / 2
-			t = e_1 - e_0
-			t = t*viz_stressline_length/200
+			x_axis = (v_1_co - v_0_co).normalized()
+			normal = x_axis.cross(v_3_co - v_0_co).normalized()
+			t = x_axis * ((e_1 - e_0).length * viz_stressline_length / 200)
 			
 			a_1_1 = quad["alpha_1"][str(frame)]
 			a_2_1 = a_1_1 + 90
 			a_1_2 = quad["alpha_2"][str(frame)]
-			a_2_2 = a_1_1 + 90
+			a_2_2 = a_1_2 + 90
 			
 			s_1_1 = quad["s_1_1"][str(frame)]
 			s_2_1 = quad["s_2_1"][str(frame)]
@@ -1571,7 +1558,6 @@ def create_loads(structure_obj, loads_v, loads_e, loads_f):
 	scene_id = data["scene_id"]
 	
 	phaenotyp = scene.phaenotyp
-	calculation_type = phaenotyp.calculation_type
 
 	for id, load in loads_v.items():
 		id = int(id)
@@ -1594,10 +1580,9 @@ def create_loads(structure_obj, loads_v, loads_e, loads_f):
 		text = text + "FY: " + str(load[1]) + "\n"
 		text = text + "FZ: " + str(load[2]) + "\n"
 		
-		if calculation_type not in ['geometrical']:
-			text = text + "MX: " + str(load[3]) + "\n"
-			text = text + "MY: " + str(load[4]) + "\n"
-			text = text + "MZ: " + str(load[5]) + "\n"
+		text = text + "MX: " + str(load[3]) + " kN·cm\n"
+		text = text + "MY: " + str(load[4]) + " kN·cm\n"
+		text = text + "MZ: " + str(load[5]) + " kN·cm\n"
 		
 		font_curve.body = text
 		obj = bpy.data.objects.new(name="<Phaenotyp>load_" + str(scene_id), object_data=font_curve)
@@ -1635,10 +1620,9 @@ def create_loads(structure_obj, loads_v, loads_e, loads_f):
 		text = text + "FY: " + str(load[1]) + "\n"
 		text = text + "FZ: " + str(load[2]) + "\n"
 		
-		if calculation_type not in ['geometrical']:
-			text = text + "Fx: " + str(load[3]) + "\n"
-			text = text + "Fy: " + str(load[4]) + "\n"
-			text = text + "Fz: " + str(load[5]) + "\n"
+		text = text + "Fx: " + str(load[3]) + "\n"
+		text = text + "Fy: " + str(load[4]) + "\n"
+		text = text + "Fz: " + str(load[5]) + "\n"
 		
 		font_curve.body = text
 		obj = bpy.data.objects.new(name="<Phaenotyp>load_" + str(scene_id), object_data=font_curve)
@@ -1687,7 +1671,9 @@ def create_diagram(self, context):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	data = bpy.context.scene['<Phaenotyp>']
+	data = scene.get("<Phaenotyp>")
+	if not data or not basics.fitness_ready(data):
+		return
 	scene_id = data["scene_id"]
 	individuals = data["individuals"]
 	
@@ -1699,8 +1685,7 @@ def create_diagram(self, context):
 
 	diagram_name = "<Phaenotyp>diagram_" + str(scene_id)
 	
-	fitness_available = individuals["0"]["fitness"].get(fitness)
-	if fitness_available:
+	if fitness in individuals["0"]["fitness"]:
 		if len(chromosome) > key_0 and len(chromosome) > key_1:
 			# delete current obj and mesh
 			obj = bpy.data.objects.get(diagram_name)

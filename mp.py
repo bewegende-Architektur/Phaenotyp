@@ -10,8 +10,6 @@ from Pynite import FEModel3D
 from model_io import load_models
 
 import pickle
-import gc
-gc.disable()
 
 def print_data(text):
 	"""

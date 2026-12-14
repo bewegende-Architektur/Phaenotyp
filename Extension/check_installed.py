@@ -158,6 +158,18 @@ with tempfile.TemporaryDirectory(prefix='phaenotyp-installed-check-') as tmp:
     assert (report_dir / 'max_sigma.html').stat().st_size > 100
     print('PASS: Phänotyp member setup, frame queue, preparation, solver, results, visualization and HTML reports')
 
+    scene.phaenotyp.calculation_type = 'geometrical'
+    addon.basics.feas = {}
+    addon.calculation.calculate_frames(2, 3)
+    assert len(addon.basics.jobs) == 1
+    task, frame = addon.basics.jobs.pop()
+    task(frame)
+    assert not addon.basics.models and not addon.basics.feas
+    assert data['frames']['2']['length'] == 1 and data['frames']['2']['weight'] > 0
+    assert addon.basics.frame_done(data, 2) and not addon.basics.frame_done(data, 1)
+    assert '2' not in member['deflection']
+    print('PASS: geometrical measurements without a solver or structural results')
+
     http = addon.progress.http
     assert http.setup()
     assert http.server.getsockname() == ('127.0.0.1', 8888)

@@ -69,7 +69,7 @@ def calculate_basis():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(0, 1)
 	
@@ -204,7 +204,7 @@ def calculate_individuals(frames):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(start, end)
 		
@@ -484,6 +484,8 @@ def start():
 	data = scene["<Phaenotyp>"]
 	obj = data["structure"]
 	
+	if not calculation.start_shape_optimization(data):
+		return
 	# pass from gui
 	data["environment"]["generation_size"] = phaenotyp.generation_size
 	data["environment"]["elitism"] = phaenotyp.elitism
@@ -494,7 +496,6 @@ def start():
 	data["environment"]["generations"] = {}
 	data["environment"]["generation_id"] = 0
 	data["environment"]["genes"] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-	data["individuals"] = {}
 
 	# shorten
 	generation_size = data["environment"]["generation_size"]
@@ -502,7 +503,6 @@ def start():
 	generation_amount = data["environment"]["generation_amount"]
 	new_generation_size = data["environment"]["new_generation_size"]
 	generation_id = data["environment"]["generation_id"]
-	individuals = data["individuals"]
 
 	# create temp dictionaries
 	basics.models = {}
@@ -517,8 +517,8 @@ def start():
 	start = 1
 	end = generation_size
 	
-	# set frame_end to first size of inital generation
-	bpy.context.scene.frame_end = end
+	scene.frame_start = 0
+	scene.frame_end = end - 1
 	
 	# create initial generation
 	# the first generation contains 20 individuals (standard value is 20)
@@ -536,7 +536,7 @@ def start():
 		end = start + new_generation_size
 
 		# expand frame
-		bpy.context.scene.frame_end = end
+		scene.frame_end = end - 1
 
 		# create new generation and copy fittest percent
 		basics.jobs.append([do_elitism])

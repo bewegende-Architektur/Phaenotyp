@@ -85,6 +85,138 @@ class timer:
 		elapsed = time() - timer.start_time        
 		return " | " + str(timedelta(seconds=elapsed))
 		
+# Revision 3 changes moment signs, member utilization and principal directions.
+RESULTS_VERSION = 3
+QUAD_SURFACE_FIELDS = ("s_x", "s_y", "T_xy", "s_1", "s_2")
+
+def current_results(data):
+	"""Also guard files already open when the extension is enabled."""
+	return data.get("process", {}).get("results_version") == RESULTS_VERSION
+
+def frame_done(data, frame):
+	key = str(frame)
+	if not current_results(data) or not data["done"].get(key):
+		return False
+	result = data["frames"].get(key)
+	geometrical = bpy.context.scene.phaenotyp.calculation_type == "geometrical"
+	return result is not None and result.get("geometrical", False) == geometrical
+
+
+def completed_frames(data, start, end):
+	return {key for key, done in data["done"].items()
+			if done and start <= int(key) <= end and frame_done(data, key)}
+
+def invalidate_legacy_results(data):
+	if current_results(data):
+		return
+	# Preserve the saved geometry, dimensions, chromosomes and old values.
+	# Only a new solve may mark a frame complete again.
+	for key in list(data["done"]):
+		data["done"][key] = False
+	data["process"]["results_version"] = RESULTS_VERSION
+	if data["frames"]:
+		print_data("Results from an earlier solver version require recalculation.")
+
+COMMON_FITNESS_FIELDS = ("volume", "area", "weight", "rise", "span", "cantilever")
+GEOMETRY_FIELDS = COMMON_FITNESS_FIELDS + ("length",)
+
+
+def fitness_fields(p, data):
+	"""Metrics usable by both the objective and its controls."""
+	if p.calculation_type == "geometrical":
+		fields = list(GEOMETRY_FIELDS)
+		if not data["members"] and not data["quads"]:
+			fields.remove("weight")
+		if not data["supports"]:
+			fields.remove("cantilever")
+		if len(data["supports"]) < 2:
+			fields.remove("span")
+		return fields
+
+	fields = list(COMMON_FITNESS_FIELDS)
+	if data["members"]:
+		fields.extend(("deflection_members", "average_sigma_members", "average_strain_energy"))
+	if data["quads"]:
+		fields.extend(("deflection_quads", "average_sigmav_quads"))
+	return fields
+
+
+def fitness_weights(p, data, basis=None):
+	"""Use the same criteria in the numerator and denominator for every candidate."""
+	weights = {}
+	for field in fitness_fields(p, data):
+		weight = getattr(p, "fitness_" + field)
+		if weight > 0 and (basis is None or basis.get(field, 0) != 0):
+			weights[field] = weight
+	return weights
+
+
+def chromosomes_match(data):
+	keys = data["structure"].data.shape_keys
+	individuals = data["individuals"]
+	if not keys or len(keys.key_blocks) < 2 or "0" not in individuals:
+		return False
+	return all(len(ind.get("chromosome", [])) == len(keys.key_blocks) - 1
+			   for ind in individuals.values())
+
+
+def fitness_ready(data, *, for_prediction=False):
+	individuals = data["individuals"]
+	if not current_results(data) or not individuals:
+		return False
+	if for_prediction and not chromosomes_match(data):
+		return False
+	return all(
+		frame_done(data, key) and data["frames"][key].get("fitness_current")
+		and "weighted" in individual.get("fitness", {}) for key, individual in individuals.items())
+
+def run_ready(scene):
+	data = scene["<Phaenotyp>"]
+	state = data["panel_state"]
+	if scene.phaenotyp.calculation_type == "geometrical":
+		return data.get("structure") is not None
+	return (scene.phaenotyp.calculation_type != "-" and scene.phaenotyp.type_of_joints != "-"
+			and bool(data["supports"]) and not state.get("supports_pending")
+			and state["file"] and (state["members"] or state["quads"]))
+
+
+def validate_run(scene):
+	"""Check structural prerequisites before changing frames or queuing work."""
+	if scene.phaenotyp.calculation_type == "geometrical":
+		return True
+	data = scene["<Phaenotyp>"]
+	if not data["supports"] or data["panel_state"].get("supports_pending"):
+		popup(lines=["Set or confirm supports in Setup before structural analysis."])
+		return False
+	for kind in ("members", "quads"):
+		for index, element in data[kind].items():
+			if element.get("knick_model") is None:
+				popup(lines=[f"Missing buckling curve for {kind} (ID {index}).",
+							 "Correct the material and reassign it in Setup."])
+				return False
+	return True
+
+
+def optimization_enabled(scene):
+	p = scene.phaenotyp
+	if p.calculation_type == "geometrical":
+		return False
+	data = scene["<Phaenotyp>"]
+	if data["quads"] and p.optimization_quads != "none":
+		return True
+	method = p.optimization_pn
+	for member in data["members"].values():
+		profile = member["profile_type"]
+		if member["orientation"] == "optimize" and profile not in ("round_hollow", "round_solid"):
+			return True
+		if (method == "all" or (method == "pipes" and profile in ("round_hollow", "round_solid"))
+				or (method == "rect" and profile in ("rect_hollow", "rect_solid"))
+				or (method == "profiles" and profile == "standard_profile")
+				or (method == "lsh" and profile == "large_steel_hollow")):
+			return True
+	return False
+
+
 def create_data():
 	"""
 	Create scene[<Phaenotyp>] and build all basics to store data.
@@ -105,6 +237,7 @@ def create_data():
 		"loads_f": {},
 		"process": {
 			"scipy_available": False,
+			"results_version": RESULTS_VERSION,
 			"version": phaenotyp_version
 			},
 		"done": {},
@@ -222,6 +355,25 @@ def view_vertex_colors():
 	'''
 	Change view to show colored material and hide structure.
 	'''
+	scene = bpy.context.scene
+	data = scene["<Phaenotyp>"]
+	p = scene.phaenotyp
+	geometrical = p.calculation_type == "geometrical"
+	if geometrical or data["process"].get("geometry_view"):
+		# Show the evaluated shape on its own. Restore the user's display
+		# settings when switching back to a structural calculation.
+		for prefix in ("members", "quads", "stresslines"):
+			preview = bpy.data.objects.get("<Phaenotyp>" + prefix + "_" + data["scene_id"])
+			if preview:
+				hide = geometrical or not getattr(p, "viz_show_" + prefix)
+				preview.hide_set(hide)
+				preview.hide_render = hide
+		data["process"]["geometry_view"] = geometrical
+	if geometrical:
+		obj = data["structure"]
+		obj.hide_set(False)
+		obj.hide_render = False
+		return
 	# search for viewport
 	for area in bpy.context.window.screen.areas:
 		if area.type == 'VIEW_3D':
@@ -406,6 +558,8 @@ def remap(value, left_min, left_max, right_min, right_max):
 	# based on answer from Adam Luchjenbroers
 	# https://stackoverflow.com/questions/1969240/mapping-a-range-of-values-to-another
 	left_span = left_max - left_min
+	if left_span == 0:
+		return (right_min + right_max) / 2
 	right_span = right_max - right_min
 	value_scaled = float(value - left_min) / float(left_span)
 	return right_min + (value_scaled * right_span)

@@ -36,6 +36,16 @@ https://youtu.be/shloSw9HjVI
 https://youtu.be/i-5duKyuBiU  
 https://youtu.be/F5ilsBDoIkY
 
+### Geometrical mode
+
+Choose **Geometrical** under **Calculation type** to use **Wool threads** and the other transformations on a mesh without defining joints, loads or sections. Supports act as fixed points. Use **Single frame** to measure the current shape or **Animation** to measure a frame range.
+
+For shape searches, select at least one fitness criterion with a nonzero value on the basis shape. Length measures the assigned members, or all mesh edges when no members are assigned. Weight requires members or quads with a material. Span needs at least two supports and cantilever needs one. Use volume for closed meshes.
+
+Geometrical runs skip the structural solver, section sizing and stress displays. Their fitness reports, diagrams and predictions contain only the available geometric and mass metrics. Run a structural analysis separately to evaluate stresses and deflections. When switching to a structural solver, set supports or select **Use existing supports**. If a custom material was assigned without a valid buckling curve, correct the curve and reassign the material before analysis.
+
+Saved candidates determine the shape key values of their frames. With candidates stored, Geometrical animation pauses Wool and the other cumulative transformations. Use a separate model copy without a saved search to test a free simulation.
+
 ## Installation
 For the experimental Blender Extension build (Blender 5.3 / Python 3.13),
 choose the ZIP for your platform via **Edit / Preferences / Get Extensions /

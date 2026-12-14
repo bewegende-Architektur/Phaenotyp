@@ -1,7 +1,54 @@
 import warnings # to ignore poly1d or polyfit warnings
 warnings.filterwarnings('ignore')
 
-from math import pi, sqrt
+from math import pi, sqrt, isfinite
+
+# Dimensions in cm. Large steel hollow minima apply only during optimization.
+MIN_SECTION_SIZE = 0.1
+MAX_SECTION_SIZE = 100.0
+MIN_QUAD_THICKNESS = 0.01
+MAX_QUAD_THICKNESS = 100.0
+LSH_MIN_HEIGHT = 50.0
+LSH_MIN_WIDTH = 23.6
+LSH_MIN_WALL = 0.57
+
+def validate_section(profile, height, width, wall):
+	"""Reject impossible dimensions before computing area or dividing by it."""
+	if profile == "standard_profile":
+		return
+	if not all(isfinite(x) and x > 0 for x in (height, width)):
+		raise ValueError("Section dimensions must be positive.")
+	if profile in ("round_hollow", "rect_hollow", "large_steel_hollow"):
+		web = wall * 0.33 if profile == "large_steel_hollow" else wall
+		if not (0 < 2 * wall < height and 0 < 2 * web < width):
+			raise ValueError("Wall thickness must leave a positive opening.")
+
+
+def box_torsion(profile, height, width, wall):
+	"""Thin closed box. Return J and the section modulus at the thinnest wall."""
+	web = wall * 0.33 if profile == "large_steel_hollow" else wall
+	h, b = height - wall, width - web
+	area = h * b
+	return 4 * area**2 / (2 * h / web + 2 * b / wall), 2 * area * min(wall, web)
+
+
+def buckling_curve(text, *, required=True):
+	try:
+		values = [float(entry) for entry in text.split(",")]
+		if len(values) == len(kn_lamda) and all(isfinite(v) and v > 0 for v in values):
+			return values
+	except ValueError:
+		pass
+	# Geometry can use the density alone. Leave the curve explicitly
+	# missing so a later structural solve requires a valid assignment.
+	if not required:
+		return None
+	raise ValueError(f"Enter {len(kn_lamda)} positive buckling values separated by commas.")
+
+
+def quad_mass_per_area(thickness, density):
+	"""Return kg/m² for a thickness in cm and density in g/cm³."""
+	return thickness * density * 10
 
 # Material properties:
 # https://www.johannes-strommer.com/formeln/flaechentraegheitsmoment-widerstandsmoment/
@@ -119,6 +166,7 @@ def initialize_member(phaenotyp):
 		("round_solid", "rect_solid", "standard_profile") else phaenotyp.wall_thickness)
 	current["profile"] = phaenotyp.profiles if profile_type == "standard_profile" else None
 	current["angle"] = phaenotyp.member_angle
+	validate_section(profile_type, current["height"], current["width"], current["wall_thickness"])
 
 	keys = ("E", "G", "rho", "acceptable_sigma", "acceptable_shear",
 		"acceptable_torsion", "acceptable_sigmav", "knick_model")
@@ -126,16 +174,32 @@ def initialize_member(phaenotyp):
 	if phaenotyp.material == "custom":
 		for key in keys[:-1]:
 			current[key] = getattr(phaenotyp, key)
-		current["knick_model"] = [float(entry) for entry in phaenotyp.kn_custom.split(",")]
+		current["knick_model"] = buckling_curve(phaenotyp.kn_custom, required=phaenotyp.calculation_type != "geometrical")
 	else:
 		mat = next(mat for mat in library if mat[0] == phaenotyp.material)
 		current.update(zip(keys, mat[2:10]))
 	update()
 
 
+def initialize_custom_quad(p):
+	curve = buckling_curve(p.kn_custom_quads, required=p.calculation_type != "geometrical")
+	for key in ("E", "G", "nu", "rho", "acceptable_sigma", "acceptable_shear", "acceptable_sigmav"):
+		current_quads[key] = getattr(p, key + "_quads")
+	current_quads["knick_model"] = curve
+
+
 def _material_value(value):
 	"""Return a stable, readable representation for a PyNite material key."""
 	return format(float(value), ".12g")
+
+
+def ensure_pynite_quad_material(model, quad):
+	"""Share a solver material only between plates with identical properties."""
+	values = tuple(float(quad[key]) for key in ("E", "G", "nu", "rho"))
+	name = "quad_" + "_".join(map(repr, values))
+	if name not in model.materials:
+		model.add_material(name, *values)
+	return name
 
 
 def ensure_pynite_member_material(model, member):
@@ -221,11 +285,7 @@ def update():
 		current["ir_y"] = sqrt(current["Iy"] / current["A"])
 		current["ir_z"] = sqrt(current["Iz"] / current["A"])
 		
-		# J
-		h_m = height - t
-		b_m = width - t
-		A_m = h_m * b_m
-		current["J"] = 2 * t * A_m**2 / (h_m + b_m)
+		current["J"] = box_torsion(profile_type, height, width, t)[0]
 
 	if profile_type == "rect_solid":
 		height = current["height"]    # Breite (z-Richtung)
@@ -266,9 +326,7 @@ def update():
 		# 1 Teil eigenträgheit des Steges, 2.Teil Steineranteil Steg, 3.Teil. Eigen der beiden Flansche
 		# Querschnittsfläche
 		current["A"] = 2 * width*f + 2*(height-2*f)*ss  #
-		# Näherung für Torsionskonstante eines rechteckigen Hohlprofils (nicht exakt!)
-		# Für t << b,h, mittlere Dicke, Dicke x A/3
-		current["J"] = (2 * f * 0.66) * (2 * width * f + 2 * (height - 2 * f) * ss) / 3
+		current["J"] = box_torsion(profile_type, height, width, f)[0]
 		# Gewicht
 		current["weight_A"] = current["A"] * current["rho"] * 0.1
 

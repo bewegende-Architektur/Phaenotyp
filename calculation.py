@@ -7,14 +7,13 @@ from .Pynite import FEModel3D
 from .Pynite.Section import Section
 from .model_io import load_models
 
-from numpy import array, empty, append, poly1d, polyfit, linalg, zeros, arctan, sin, cos
+from numpy import array, empty, append, poly1d, polyfit, linalg, zeros
 from . import basics, material, geometry
-from math import sqrt, tanh, pi, degrees, radians, atan2
+from math import sqrt, tanh, degrees, hypot, atan2, isfinite
 
 from subprocess import Popen, PIPE, DEVNULL
 import pickle
-import gc
-gc.disable()
+from tempfile import TemporaryDirectory
 
 def check_scipy():
 	"""
@@ -48,27 +47,97 @@ def replace_data(entry):
 	data[key] = {}
 	data[key] = value
 
+def evaluate_geometry(frame):
+	"""Measure the evaluated shape once. Only a structural run needs the mesh afterwards."""
+	scene = bpy.context.scene
+	data = scene["<Phaenotyp>"]
+	calculation_type = scene.phaenotyp.calculation_type
+	geometrical = calculation_type == "geometrical"
+	key = str(frame)
+	basics.invalidate_legacy_results(data)
+	data["done"][key] = False
+
+	if calculation_type == "first_order_linear" and any(
+			m["member_type"] != "full" for m in data["members"].values()):
+		basics.jobs.clear()
+		basics.popup(lines=["Tension-only and compression-only members require First order or Second order.",
+							"Change the solver or reassign these members as Full."])
+		return
+
+	scene.frame_current = frame
+	geometry.apply_frame_chromosome(data, frame)
+	bpy.context.view_layer.update()
+
+	try:
+		geometry.update_geometry_pre()
+	except ValueError as exc:
+		basics.jobs.clear()
+		basics.popup(lines=[str(exc), "Check the assigned member sections."])
+		return
+
+	dg = bpy.context.evaluated_depsgraph_get()
+	obj = data["structure"].evaluated_get(dg)
+	mesh = obj.to_mesh(preserve_all_data_layers=True, depsgraph=dg)
+	keep_mesh = False
+	try:
+		mesh.transform(obj.matrix_world)
+		mesh.update()
+		vertices = mesh.vertices
+		length = weight = 0.0
+		for member in data["members"].values():
+			start = vertices[member["vertex_0_id"]].co
+			end = vertices[member["vertex_1_id"]].co
+			member["length"][key] = (end - start).length
+			member["weight"][key] = member["length"][key] * member["weight_A"][key]
+			length += member["length"][key]
+			weight += member["weight"][key]
+		for index, quad in data["quads"].items():
+			quad["area"][key] = mesh.polygons[int(index)].area
+			quad["weight_A"][key] = material.quad_mass_per_area(quad["thickness"][key], quad["rho"])
+			quad["weight"][key] = quad["area"][key] * quad["weight_A"][key]
+			weight += quad["weight"][key]
+
+		if geometrical and not data["members"]:
+			length = sum((vertices[a].co - vertices[b].co).length for a, b in mesh.edge_keys)
+		supports = data["supports"]
+		result = {
+			"volume": geometry.volume(mesh), "area": geometry.area(mesh.polygons),
+			"length": length, "weight": weight, "rise": geometry.rise(vertices),
+			"span": geometry.span(vertices, supports), "cantilever": geometry.cantilever(vertices, supports),
+		}
+		if geometrical:
+			fields = basics.fitness_fields(scene.phaenotyp, data)
+			data["frames"][key] = {field: result[field] for field in fields}
+			data["frames"][key]["geometrical"] = True
+			data["done"][key] = True
+			return
+		data["frames"][key] = result
+		keep_mesh = True
+		return obj, mesh
+	finally:
+		if not keep_mesh:
+			obj.to_mesh_clear()
+
+
 def prepare_fea_pn(frame):
-	'''
-	Is preparing the calculaton of the current frame for for PyNite.
-	:return model: FEModel3D function of PyNite
-	'''
+	evaluated = evaluate_geometry(frame)
+	if evaluated is None:
+		return
+	obj, mesh = evaluated
+	try:
+		basics.models[str(frame)] = _build_pynite_model(frame, mesh)
+	finally:
+		obj.to_mesh_clear()
+
+
+def _build_pynite_model(frame, mesh):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	calculation_type = phaenotyp.calculation_type
 	data = scene["<Phaenotyp>"]
-
-	supports = data["supports"]
-	members = data["members"]
-	quads = data["quads"]
-	loads_v = data["loads_v"]
-	loads_e = data["loads_e"]
-	loads_f = data["loads_f"]
-
-	bpy.context.scene.frame_current = frame
-	bpy.context.view_layer.update()
-
-	geometry.update_geometry_pre()
+	vertices, edges, faces = mesh.vertices, mesh.edges, mesh.polygons
+	supports, members, quads = data["supports"], data["members"], data["quads"]
+	loads_v, loads_e, loads_f = data["loads_v"], data["loads_e"], data["loads_f"]
 
 	model = FEModel3D()
 	basics.timer.start()
@@ -85,49 +154,11 @@ def prepare_fea_pn(frame):
 		rho = mat[4]
 		model.add_material(name, E, G, nu, rho)
 
-	# apply chromosome if available
-	individuals = data.get("individuals")
-	if individuals:
-		shape_keys = data["structure"].data.shape_keys.key_blocks
-		chromosome = individuals[str(frame)]["chromosome"]
-		geometry.set_shape_keys(shape_keys, chromosome)
-
-	# get absolute position of vertex (when using shape-keys, animation et cetera)
-	dg = bpy.context.evaluated_depsgraph_get()
-	obj = data["structure"].evaluated_get(dg)
-
-	mesh = obj.to_mesh(preserve_all_data_layers=True, depsgraph=dg)
-
-	vertices = mesh.vertices
-	edges = mesh.edges
-	faces = mesh.polygons
-
-	# to be collected:
-	data["frames"][str(frame)] = {}
-	frame_volume = 0
-	frame_area = 0
-	frame_length = 0
-	frame_weight = 0
-	frame_rise = 0
-	frame_span = 0
-	frame_cantilever = 0
-
-	# like suggested here by Gorgious and CodeManX:
-	# https://blender.stackexchange.com/questions/6155/how-to-convert-coordinates-from-vertex-to-world-space
-	mat = obj.matrix_world
-
-	# add nodes from vertices
 	for vertex in vertices:
 		vertex_id = vertex.index
 		name = str(vertex_id)
+		v = vertex.co
 
-		# like suggested here by Gorgious and CodeManX:
-		# https://blender.stackexchange.com/questions/6155/how-to-convert-coordinates-from-vertex-to-world-space
-		v = mat @ vertex.co
-
-		# apply to all vertices to work for edges and faces also
-		vertex.co = v
-		
 		# flip z und y
 		x = v[0] * 100 # convert to cm for calculation
 		y = v[2] * 100 # convert to cm for calculation
@@ -154,6 +185,7 @@ def prepare_fea_pn(frame):
 		model.def_support(id, support[0], support[2], support[1], support[3], support[5], support[4])
 
 	# create members
+	angles = geometry.normal_angles(mesh, members)
 	for id, member in members.items():
 		vertex_0_id = member["vertex_0_id"]
 		vertex_1_id = member["vertex_1_id"]
@@ -164,11 +196,9 @@ def prepare_fea_pn(frame):
 		# save initial_positions to mix with deflection
 		initial_positions = []
 		for i in range(11):
-			position = (v_0*(i) + v_1*(10-i))*0.1
-			x = position[0]
-			y = position[1]
-			z = position[2]
-			initial_positions.append([x,y,z])
+			# Interpolate in double precision to avoid spurious displacement
+			# from single-precision world-coordinate vector arithmetic.
+			initial_positions.append([(v_0[j]*i + v_1[j]*(10-i))/10 for j in range(3)])
 		member["initial_positions"][str(frame)] = initial_positions
 
 		node_0 = str(vertex_0_id)
@@ -198,6 +228,8 @@ def prepare_fea_pn(frame):
 
 		model.sections[id] = section
 		
+		if id in angles:
+			member["angle"][str(frame)] = angles[id]
 		angle = member["angle"][str(frame)]
 				 
 		model.add_member(
@@ -222,35 +254,9 @@ def prepare_fea_pn(frame):
 		# flip z und y
 		model.add_member_dist_load(id, "FY", kN*psf_members, kN*psf_members)
 
-		# calculate lenght of parts (maybe usefull later ...)
-		length = (v_0 - v_1).length
-		frame_length += length
-
-		# calculate and add weight to overall weight of structure
-		weight = length * weight_A
-		frame_weight += weight
-
-		# store in member
-		member["weight"][str(frame)] = weight
-		member["length"][str(frame)] = length
-
 	# create quads
 	for id, quad in quads.items():
-		E = quad["E"]
-		G = quad["G"]
-		nu = quad["nu"]
-		rho = quad["rho"]
-
-		# unique name of the material trough parameters
-		material_name = (
-			"material_" +
-			"E" + "_" +
-			"G" + "_" +
-			"nu" +  "_" +
-			"rho")
-
-		if material_name not in model.materials:
-			model.add_material(material_name, E, G, nu, rho)
+		material_name = material.ensure_pynite_quad_material(model, quad)
 
 		vertex_ids = quad["vertices_ids_structure"]
 
@@ -273,23 +279,10 @@ def prepare_fea_pn(frame):
 			]
 		quad["initial_positions"][str(frame)] = initial_positions
 
-		# self weight
-		face = data["structure"].data.polygons[int(id)]
-		area = face.area
-		weight_A = t * rho
-		weight = weight_A * area * 10000 # in cm
-		for vertex_id in quads[id]["vertices_ids_structure"]:
-			vertex_id = str(vertex_id)
-			# area * thickness * density * 0.25 (to distribute to all four faces) - for gravity
-			z = weight * (-0.25)
-			# flip z und y
-			model.add_node_load(vertex_id, 'FY', z * 0.00000981 * psf_quads) # to cm and force
-
-		quad["area"][str(frame)] = area # in m²
-		quad["weight_A"][str(frame)] = t * weight_A
-		quad["weight"][str(frame)] = weight_A * area # in kg
-
-		frame_weight += weight_A * area # in kg
+		weight = quad["weight"][str(frame)]
+		# kg to kN, split over four nodes. Only the load gets the safety factor.
+		for vertex_id in vertex_ids:
+			model.add_node_load(str(vertex_id), 'FY', -weight * 0.00981 * psf_quads / 4)
 
 	# add loads
 	for id, load in loads_v.items():
@@ -298,10 +291,11 @@ def prepare_fea_pn(frame):
 		model.add_node_load(id, 'FY', load[2] * psf_loads)
 		model.add_node_load(id, 'FZ', load[1] * psf_loads)
 		
-		# flip z und y
-		model.add_node_load(id, 'MX', load[3] * psf_loads)
-		model.add_node_load(id, 'MY', load[5] * psf_loads)
-		model.add_node_load(id, 'MZ', load[4] * psf_loads)
+		# Swapping Y and Z reverses handedness. Moments (r × F) are
+		# axial vectors, so all three mapped components change sign.
+		model.add_node_load(id, 'MX', -load[3] * psf_loads)
+		model.add_node_load(id, 'MY', -load[5] * psf_loads)
+		model.add_node_load(id, 'MZ', -load[4] * psf_loads)
 
 	for id, load in loads_e.items():
 		# flip z und y
@@ -314,131 +308,36 @@ def prepare_fea_pn(frame):
 		model.add_member_dist_load(id, 'Fy', load[5]*0.01 * psf_loads, load[5]*0.01 * psf_loads) # m to cm
 		model.add_member_dist_load(id, 'Fz', load[4]*0.01 * psf_loads, load[4]*0.01 * psf_loads) # m to cm
 
+	edge_ids = {edge.key: str(edge.index) for edge in edges} if loads_f else {}
 	for id, load in loads_f.items():
-		# apply force to quad if a quad is available
-		quad = quads.get(str(id))
+		face = faces[int(id)]
+		# Integrate the three pressures once in Blender coordinates, then
+		# swap Y/Z and share the resultant between nodes or boundary edges.
+		force = face.normal * (load[0] * face.area)
+		force.z += load[1] * geometry.area_projected(face, vertices) + load[2] * face.area
+		force *= psf_loads
+		components = (("FX", force.x), ("FY", force.z), ("FZ", force.y))
+		quad = quads.get(id)
 		if quad:
-			# int(id), otherwise crashing Speicherzugriffsfehler
-			face = data["structure"].data.polygons[int(id)]
-			normal = face.normal
-
-			edge_keys = face.edge_keys
-			area = face.area # in m²
-
-			load_normal = load[0]
-			load_projected = load[1]
-			load_area_z = load[2]
-
-			area_projected = geometry.area_projected(face, vertices)
-
-			# a quad is available to apply forces to
-			for vertex_id in quads[id]["vertices_ids_structure"]:
-				vertex_id = str(vertex_id)
-				x,y,z = 0,0,0
-
-				# load normal
-				area_load = load_normal * area
-				x += area_load * normal[0]
-				y += area_load * normal[1]
-				z += area_load * normal[2]
-
-				# load projected
-				area_load = load_projected * area_projected
-				z += area_load * 0.25 # divided by four points of each quad
-
-				# load z
-				area_load = load_area_z * area
-				z += area_load * 0.25 # divided by four points of each quad
-				
-				# flip z und y
-				model.add_node_load(vertex_id, 'FX', x * psf_loads) # to cm
-				model.add_node_load(vertex_id, 'FY', z * psf_loads) # to cm
-				model.add_node_load(vertex_id, 'FZ', y * psf_loads) # to cm
-
-		# apply force to members
+			nodes = quad["vertices_ids_structure"]
+			for node in nodes:
+				for axis, value in components:
+					model.add_node_load(str(node), axis, value / len(nodes))
 		else:
-			# int(id), otherwise crashing Speicherzugriffsfehler
-			face = data["structure"].data.polygons[int(id)]
-			normal = face.normal
-
-			edge_keys = face.edge_keys
-			area = face.area # in m²
-
-			load_normal = load[0]
-			load_projected = load[1]
-			load_area_z = load[2]
-
-			area_projected = geometry.area_projected(face, vertices)
-
-			distances, perimeter = geometry.perimeter(edge_keys, vertices)
-
-			# define loads for each edge
-			edge_load_normal = []
-			edge_load_projected = []
-			edge_load_area_z = []
-
-			ratio = 1 / len(edge_keys)
-			for edge_id, dist in enumerate(distances):
-				# load_normal
-				area_load = load_normal * area
-				edge_load = area_load * ratio / dist * 0.01 # m to cm
-				edge_load_normal.append(edge_load)
-
-				# load projected
-				area_load = load_projected * area_projected
-				edge_load = area_load * ratio / dist * 0.01 # m to cm
-				edge_load_projected.append(edge_load)
-
-				# load in z
-				area_load = load_area_z * area
-				edge_load = area_load * ratio / dist * 0.01 # m to cm
-				edge_load_area_z.append(edge_load)
-
-			# i is the id within the class (0, 1, 3 and maybe more)
-			# edge_id is the id of the edge in the mesh -> the member
-			for i, edge_key in enumerate(edge_keys):
-				# get name <---------------------------------------- maybe better method?
-				for edge in edges:
-					if edge.vertices[0] in edge_key:
-						if edge.vertices[1] in edge_key:
-							name = str(edge.index)
-
-				# edge_load_normal <--------------------------------- to be tested / checked
-				x = edge_load_normal[i] * normal[0]
-				y = edge_load_normal[i] * normal[1]
-				z = edge_load_normal[i] * normal[2]
-				
-				# flip z und y
-				model.add_member_dist_load(name, 'FX', x, x)
-				model.add_member_dist_load(name, 'FY', z, z)
-				model.add_member_dist_load(name, 'FZ', y, y)
-
-				# edge_load_projected
-				z = edge_load_projected[i]
-				# flip z und y
-				model.add_member_dist_load(name, 'FY', z, z)
-
-				# edge_load_area_z
-				z = edge_load_area_z[i]
-				# flip z und y
-				model.add_member_dist_load(name, 'FY', z, z)
-
-	# store frame based data
-	data["frames"][str(frame)]["volume"] = geometry.volume(mesh)
-	data["frames"][str(frame)]["area"] = geometry.area(faces)
-	data["frames"][str(frame)]["length"] = frame_length
-	data["frames"][str(frame)]["weight"] = frame_weight
-	data["frames"][str(frame)]["rise"] = geometry.rise(vertices)
-	data["frames"][str(frame)]["span"] = geometry.span(vertices, supports)
-	data["frames"][str(frame)]["cantilever"] = geometry.cantilever(vertices, supports)
+			keys = face.edge_keys
+			lengths, _ = geometry.perimeter(keys, vertices)
+			for key, length in zip(keys, lengths):
+				# Uniform line load in kN/cm, equal share per edge.
+				for axis, value in components:
+					w = value / (len(keys) * length * 100)
+					model.add_member_dist_load(edge_ids[key], axis, w, w)
 
 	# get duration
 	text = calculation_type + " preparation for frame " + str(frame) + " done"
 	text +=  basics.timer.stop()
 	basics.print_data(text)
 
-	# created a model object of PyNite and add to dict
-	basics.models[str(frame)] = model
+	return model
 
 
 def run_mp(models):
@@ -458,18 +357,23 @@ def run_mp(models):
 		basics.jobs.clear()
 		basics.popup(lines=["Please save the Blender file before running a calculation."])
 		return
-	path_addons = os.path.dirname(__file__) # path to the folder of addons
-	path_script = path_addons + "/mp.py"
-	path_python = sys.executable # path to bundled python
-	path_blend = bpy.data.filepath # path to stored blender file
-	directory_blend = os.path.dirname(path_blend) # directory of blender file
-	name_blend = bpy.path.basename(path_blend) # name of file
-	path_import = directory_blend + "/Phaenotyp-return_mp.p"
 	basics.feas = {}
+	# One private exchange directory per call, even for two copies of the same file.
+	name = os.path.splitext(os.path.basename(bpy.data.filepath))[0][:40]
 	try:
-		if os.path.exists(path_import):
-			os.remove(path_import)
+		with TemporaryDirectory(prefix="Phaenotyp-" + name + "-") as directory:
+			_run_worker(models, directory)
+	except OSError:
+		basics.jobs.clear()
+		basics.log_exception("Worker directory unavailable")
+		basics.popup(lines=["Could not use the temporary calculation directory."])
 
+
+def _run_worker(models, directory_blend):
+	path_script = os.path.join(os.path.dirname(__file__), "mp.py")
+	path_python = sys.executable
+	path_import = directory_blend + "/Phaenotyp-return_mp.p"
+	try:
 		# pickle models to file
 		path_export = directory_blend + "/Phaenotyp-export_mp.p"
 		with open(path_export, 'wb') as export_models:
@@ -532,6 +436,43 @@ def run_mp(models):
 		return
 
 	basics.feas = imported_models
+
+# Keep the existing 5% warning tolerance for every stress check.
+STRESS_TOLERANCE = 1.05
+
+
+def _buckling_limit(element, slenderness):
+	limit = element["acceptable_sigma"]
+	if slenderness is not None and slenderness > 20:
+		curve = poly1d(polyfit(material.kn_lamda, element["knick_model"], 6))
+		fitted = float(curve(min(slenderness, 250)))
+		if fitted <= 0 or not isfinite(fitted):
+			# A polynomial can overshoot even when the custom table is positive.
+			from numpy import interp
+			fitted = float(interp(slenderness, material.kn_lamda, element["knick_model"]))
+		limit = min(limit, fitted)
+	return limit
+
+
+def _check_member(member, frame, length):
+	"""Use the same controlling limit for utilization and the buckling warning."""
+	slenderness = None
+	if min(member["axial"][frame]) < -1e-9:
+		radius = min(member["ir_y"][frame], member["ir_z"][frame])
+		slenderness = length * member["buckling_resolution"] * 0.5 / radius
+	limit = _buckling_limit(member, slenderness)
+	member["lamda"][frame] = slenderness
+	member["acceptable_sigma_buckling"][frame] = limit
+	member["utilization"][frame] = max(
+		abs(member["max_long_stress"][frame]) / limit,
+		max(member["max_tau_shear_y"][frame], member["max_tau_shear_z"][frame]) / member["acceptable_shear"],
+		member["max_tau_torsion"][frame] / member["acceptable_torsion"],
+	)
+	member["overstress"][frame] = (
+		(slenderness is not None and slenderness > 250)
+		or member["utilization"][frame] > STRESS_TOLERANCE
+	)
+
 
 def interweave_results_pn(frame):
 	'''
@@ -609,11 +550,9 @@ def interweave_results_pn(frame):
 		
 		if profile_type in ["round_hollow", "round_solid"]:
 			# buckling
-			member["ir_y"][frame] = sqrt(J/A) # für runde Querschnitte, in  cm
-			member["ir_z"][frame] = sqrt(J/A) # für runde Querschnitte, in  cm
+			member["ir_y"][frame] = sqrt(Iy/A) # cm
+			member["ir_z"][frame] = sqrt(Iz/A) # cm
 
-			# bucklng resolution
-			buckling_resolution = member["buckling_resolution"]
 
 			# modulus from the moments of area
 			# Wy and Wz are the same within a pipe
@@ -654,26 +593,8 @@ def interweave_results_pn(frame):
 			member["max_tau_shear_y"][frame] = max(tau_shear)  # max Schubspannung
 			member["max_tau_shear_z"][frame] = max(tau_shear)  # max Schubspannung
 
-			# Calculation of the torsion stresses
-			# (always positiv)
-			Do = height
-			if wall_thickness == None:	Di = 0
-			else: Di = Do - wall_thickness
-			
-			s = Do - Di # Wandstärke
-			Dm = (Do - Di) / 2  # mittlere Dicke
-			Wjd = 0.5 * pi * Dm * s  # Formel für dünnwandige Rohrquerschnitte nach Preussler
-
-			tau_torsion = []
-			if Di/Do < 0.85:  # für Vollquerschnitte wie gehabt, gilt auch für dickwandige Rohrquerschnitte
-				for i in range(11): # get the stresses at 11 positions and
-					tau = abs(torque[i]/WJ)
-					tau_torsion.append(tau)
-			
-			else: # für dünnwandige Hohlquerschnitte neue Formel
-				for i in range(11): # get the stresses at 11 positions and
-					tau = abs(torque[i]/Wjd)
-					tau_torsion.append(tau)
+			# Exact outer-fibre stress T*r/J for both solid and hollow circles.
+			tau_torsion = [abs(t / WJ) for t in torque]
 
 			# get max torsion stress of the beam
 			member["tau_torsion"][frame] = tau_torsion  # Torsionsspannungen
@@ -693,46 +614,7 @@ def interweave_results_pn(frame):
 			member["sigma"][frame] = member["long_stress"][frame]
 			member["max_sigma"][frame] = member["max_long_stress"][frame]
 
-			# overstress
-			member["overstress"][frame] = False
-
-			# check overstress and add 1.05 savety factor
-			safety_factor = 1.05
-			
-			# prüft nur y, da gleich wie z
-			if abs(member["max_tau_shear_y"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_torsion"][frame]) > safety_factor*member["acceptable_torsion"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
-
-			# buckling
-			if member["axial"][frame][0] < 0: # nur für Druckstäbe, axial kann nicht flippen?
-				member["lamda"][frame] = L*buckling_resolution*0.5/member["ir_y"][frame] # für eingespannte Stäbe ist die Knicklänge 0.5 der Stablänge L, Stablänge muss in cm sein !
-				if member["lamda"][frame] > 20: # für lamda < 20 (kurze Träger) gelten die default-Werte)
-					kn = member["knick_model"]
-					function_to_run = poly1d(polyfit(material.kn_lamda, kn, 6))
-					member["acceptable_sigma_buckling"][frame] = function_to_run(member["lamda"][frame])
-					if member["lamda"][frame] > 250: # Schlankheit zu schlank
-						member["acceptable_sigma_buckling"][frame] = function_to_run(250)
-						member["overstress"][frame] = True
-					if safety_factor*abs(member["acceptable_sigma_buckling"][frame]) > abs(member["max_sigma"][frame]): # Sigma
-						member["overstress"][frame] = True
-
-				else:
-					member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-
-			# without buckling
-			else:
-				member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-				member["lamda"][frame] = None # to avoid missing KeyError
-
-
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
+			_check_member(member, frame, L)
 
 			# lever_arm
 			lever_arm = []
@@ -755,8 +637,6 @@ def interweave_results_pn(frame):
 			member["lever_arm"][frame] = lever_arm
 			member["max_lever_arm"][frame] = max(lever_arm)
 
-			# Ausnutzungsgrad
-			member["utilization"][frame] = abs(member["max_long_stress"][frame] / member["acceptable_sigma_buckling"][frame])
 
 			# Einführung in die Technische Mechanik - Festigkeitslehre, H.Balke, Springer 2010
 			normalkraft_energy=[]
@@ -787,8 +667,6 @@ def interweave_results_pn(frame):
 			member["ir_y"][frame] = sqrt(Iy/A)
 			member["ir_z"][frame] = sqrt(Iz/A)
 			
-			# bucklng resolution
-			buckling_resolution = member["buckling_resolution"]
 
 			# modulus from the moments of area
 
@@ -832,13 +710,8 @@ def interweave_results_pn(frame):
 			member["max_tau_shear_z"][frame] = max(tau_shear_z) # wird maßgebend sein, ev nur das größere ausweisen
 
 			# Calculation of the torsion stresses
-			tau_torsion = []
-
-			for i in range(11): # get the stresses at 11 positions and
-				tau = abs(torque[i]/(2 * height-wall_thickness)*(width-wall_thickness))*wall_thickness  #### Formel nach Wandinger-Torsion, Trägheitsmoment nicht erforderlich, sondern direkt mit Am =mittlere Fläche und Wanddicke errechnet
-				# Torsionsspannung in senkrechten und horizontalen Steg gleich, daher nur tau und nicht tau_z und tau_y
-				# muss height und width und t noch übernommen werden?
-				tau_torsion.append(tau)
+			_, modulus = material.box_torsion(profile_type, height, width, wall_thickness)
+			tau_torsion = [abs(t / modulus) for t in torque]
 
 			# get max torsion stress of the beam
 			member["tau_torsion"][frame] = tau_torsion
@@ -858,51 +731,7 @@ def interweave_results_pn(frame):
 			member["sigma"][frame] = member["long_stress"][frame]
 			member["max_sigma"][frame] = member["max_long_stress"][frame]
 
-			# overstress
-			member["overstress"][frame] = False
-
-			# check overstress and add 1.05 savety factor
-			safety_factor = 1.05
-			if abs(member["max_tau_shear_y"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_shear_z"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_torsion"][frame]) > safety_factor*member["acceptable_torsion"]:
-				member["overstress"][frame] = True
-
-			# Ist das korrekt?
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
-
-			# buckling
-			if member["axial"][frame][0] < 0: # nur für Druckstäbe, axial kann nicht flippen?
-				# hier als ir das kleinere von ir_z und ir_y nehmen
-				if member["ir_y"][frame] < member["ir_z"][frame]: ir = member["ir_y"][frame]
-				else: ir = member["ir_z"][frame]
-
-				member["lamda"][frame] = L*buckling_resolution*0.5/ir # für eingespannte Stäbe ist die Knicklänge 0.5 der Stablänge L, Stablänge muss in cm sein !
-				if member["lamda"][frame] > 20: # für lamda < 20 (kurze Träger) gelten die default-Werte)
-					kn = member["knick_model"]
-					function_to_run = poly1d(polyfit(material.kn_lamda, kn, 6))
-					member["acceptable_sigma_buckling"][frame] = function_to_run(member["lamda"][frame])
-					if member["lamda"][frame] > 250: # zu schlank
-						member["acceptable_sigma_buckling"][frame] = function_to_run(250)
-						member["overstress"][frame] = True
-					if safety_factor*abs(member["acceptable_sigma_buckling"][frame]) > abs(member["max_sigma"][frame]): # Sigma
-						member["overstress"][frame] = True
-
-				else:
-					member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-
-			# without buckling
-			else:
-				member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-				member["lamda"][frame] = None # to avoid missing KeyError
-
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
+			_check_member(member, frame, L)
 
 			# lever_arm
 			lever_arm = []  # noch nicht überarbeitet
@@ -925,8 +754,6 @@ def interweave_results_pn(frame):
 			member["lever_arm"][frame] = lever_arm
 			member["max_lever_arm"][frame] = max(lever_arm)
 
-			# Ausnutzungsgrad
-			member["utilization"][frame] = abs(member["max_long_stress"][frame] / member["acceptable_sigma_buckling"][frame])
 
 			# Einführung in die Technische Mechanik - Festigkeitslehre, H.Balke, Springer 2010
 			normalkraft_energy = []
@@ -958,8 +785,6 @@ def interweave_results_pn(frame):
 			# buckling
 			member["ir_y"][frame] = sqrt(Iy/A)
 			member["ir_z"][frame] = sqrt(Iz/A)
-			# bucklng resolution
-			buckling_resolution = member["buckling_resolution"]
 
 			# modulus from the moments of area
 			member["Wy"][frame] = member["Iy"][frame]/(height/2)
@@ -969,9 +794,11 @@ def interweave_results_pn(frame):
 			b = max(width, height)
 			t = min(width, height)
 
-			c1 = (1 - 0.63/(height/width) + 0.052/(height/width)**5)/3   # nach Torsion nicht kreisförmiger Querschnitte/Springer Vergleichsspannung
-			c2 = 1-0.65/(1+(height/width)**3)
-			Wt = c1*height*width**2/c2
+			# The approximation assumes a long-to-short side ratio >= 1.
+			ratio = b / t
+			c1 = (1 - 0.63 / ratio + 0.052 / ratio**5) / 3
+			c2 = 1 - 0.65 / (1 + ratio**3)
+			Wt = c1 * b * t**2 / c2
 			
 			# calculation of the longitudinal stresses
 			long_stress = []
@@ -1030,50 +857,7 @@ def interweave_results_pn(frame):
 			member["sigma"][frame] = member["long_stress"][frame]
 			member["max_sigma"][frame] = member["max_long_stress"][frame]
 
-			# overstress
-			member["overstress"][frame] = False
-
-			# check overstress and add 1.05 savety factor
-			safety_factor = 1.05
-			if abs(member["max_tau_shear_y"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_shear_z"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_torsion"][frame]) > safety_factor*member["acceptable_torsion"]:
-				member["overstress"][frame] = True
-				
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
-
-			# buckling
-			if member["axial"][frame][0] < 0: # nur für Druckstäbe, axial kann nicht flippen?
-				# hier als ir das kleinere von ir_z und ir_y nehmen
-				if member["ir_y"][frame] < member["ir_z"][frame]: ir = member["ir_y"][frame]
-				else: ir = member["ir_z"][frame]
-
-				member["lamda"][frame] = L*buckling_resolution*0.5/ir # für eingespannte Stäbe ist die Knicklänge 0.5 der Stablänge L, Stablänge muss in cm sein !
-				if member["lamda"][frame] > 20: # für lamda < 20 (kurze Träger) gelten die default-Werte)
-					kn = member["knick_model"]
-					function_to_run = poly1d(polyfit(material.kn_lamda, kn, 6))
-					member["acceptable_sigma_buckling"][frame] = function_to_run(member["lamda"][frame])
-					if member["lamda"][frame] > 250: # zu schlank
-						member["acceptable_sigma_buckling"][frame] = function_to_run(250)
-						member["overstress"][frame] = True
-					if safety_factor*abs(member["acceptable_sigma_buckling"][frame]) > abs(member["max_sigma"][frame]): # Sigma
-						member["overstress"][frame] = True
-
-				else:
-					member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-
-			# without buckling
-			else:
-				member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-				member["lamda"][frame] = None # to avoid missing KeyError
-				
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
+			_check_member(member, frame, L)
 
 			# lever_arm
 			lever_arm = []  # noch nicht überarbeitet
@@ -1096,8 +880,6 @@ def interweave_results_pn(frame):
 			member["lever_arm"][frame] = lever_arm
 			member["max_lever_arm"][frame] = max(lever_arm)
 
-			# Ausnutzungsgrad
-			member["utilization"][frame] = abs(member["max_long_stress"][frame] / member["acceptable_sigma_buckling"][frame])
 
 			# Einführung in die Technische Mechanik - Festigkeitslehre, H.Balke, Springer 2010
 			normalkraft_energy=[]
@@ -1133,8 +915,6 @@ def interweave_results_pn(frame):
 			member["ir_y"][frame] = sqrt(Iy/A)
 			member["ir_z"][frame] = sqrt(Iz/A)
 			
-			# bucklng resolution
-			buckling_resolution = member["buckling_resolution"]
 
 			# modulus from the moments of area
 			member["Wy"][frame] = member["Iy"][frame]/(height/2)
@@ -1174,22 +954,11 @@ def interweave_results_pn(frame):
 			member["max_tau_shear_y"][frame] = max(tau_shear_y)
 			member["max_tau_shear_z"][frame] = max(tau_shear_z) # ev nur dieses ausweisen
 
-			# Calculation of the torsion stresses
-			tau_torsion = []
-
-			current_profile = None
-			for i in material.profiles:
-				if i[0] == member["profile"][frame]:
-					current_profile = i
-
-			h = current_profile[2]*0.1  # Höhe
-			b = current_profile[3]*0.1  # Breite
-			d = current_profile[5]*0.1  # Flanschdicke
-
-			for i in range(11): # get the stresses at 11 positions and
-				tau = abs(torque[i]*1.5/((h-d) * b * d)) # Sttps://www.tugraz.at/institute/isb/lehre/e-learning/spannungen-aus-torsion-311-antwort
-				# größte tritt in beiden Flanschen in der MItte auf, keine Überlagerung mit Querkraftschub
-				tau_torsion.append(tau)
+			# Uniform Saint-Venant torsion of an open I section, without
+			# restrained warping. Catalogue thicknesses in mm, J in cm⁴.
+			profile = next(row for row in material.profiles if row[0] == member["profile"][frame])
+			thickest = 0.1 * max(profile[4], profile[5])
+			tau_torsion = [abs(t) * thickest / J for t in torque]
 
 			# get max torsion stress of the beam
 			member["tau_torsion"][frame] = tau_torsion
@@ -1208,52 +977,7 @@ def interweave_results_pn(frame):
 			member["sigma"][frame] = member["long_stress"][frame]
 			member["max_sigma"][frame] = member["max_long_stress"][frame]
 
-			# overstress
-			member["overstress"][frame] = False
-
-			# check overstress and add 1.05 savety factor
-			safety_factor = 1.05
-			if abs(member["max_tau_shear_y"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_shear_z"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_torsion"][frame]) > safety_factor*member["acceptable_torsion"]:
-				member["overstress"][frame] = True
-
-			# ist sigma hier richtig?
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
-
-			# buckling
-			if member["axial"][frame][0] < 0: # nur für Druckstäbe, axial kann nicht flippen?
-				# hier als ir das kleinere von ir_z und ir_y nehmen
-				if member["ir_y"][frame] < member["ir_z"][frame]: ir = member["ir_y"][frame]
-				else: ir = member["ir_z"][frame]
-
-				member["lamda"][frame] = L*buckling_resolution*0.5/ir # für eingespannte Stäbe ist die Knicklänge 0.5 der Stablänge L, Stablänge muss in cm sein !
-				if member["lamda"][frame] > 20: # für lamda < 20 (kurze Träger) gelten die default-Werte)
-					kn = member["knick_model"]
-					function_to_run = poly1d(polyfit(material.kn_lamda, kn, 6))
-					member["acceptable_sigma_buckling"][frame] = function_to_run(member["lamda"][frame])
-					if member["lamda"][frame] > 250: # zu schlank
-						member["acceptable_sigma_buckling"][frame] = function_to_run(250)
-						member["overstress"][frame] = True
-					if safety_factor*abs(member["acceptable_sigma_buckling"][frame]) > abs(member["max_sigma"][frame]): # Sigma
-						member["overstress"][frame] = True
-
-				else:
-					member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-
-			# without buckling
-			else:
-				member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-				member["lamda"][frame] = None # to avoid missing KeyError
-
-
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
+			_check_member(member, frame, L)
 
 			# lever_arm
 			lever_arm = []  # noch nicht überarbeitet
@@ -1276,8 +1000,6 @@ def interweave_results_pn(frame):
 			member["lever_arm"][frame] = lever_arm
 			member["max_lever_arm"][frame] = max(lever_arm)
 
-			# Ausnutzungsgrad
-			member["utilization"][frame] = abs(member["max_long_stress"][frame] / member["acceptable_sigma_buckling"][frame])
 
 			# Einführung in die Technische Mechanik - Festigkeitslehre, H.Balke, Springer 2010
 			normalkraft_energy=[]
@@ -1311,8 +1033,6 @@ def interweave_results_pn(frame):
 			member["ir_y"][frame] = sqrt(Iy/A)
 			member["ir_z"][frame] = sqrt(Iz/A)
 			
-			# bucklng resolution
-			buckling_resolution = member["buckling_resolution"]
 
 			# modulus from the moments of area
 
@@ -1356,13 +1076,8 @@ def interweave_results_pn(frame):
 			member["max_tau_shear_z"][frame] = max(tau_shear_z) # wird maßgebend sein, ev nur das größere ausweisen
 
 			# Calculation of the torsion stresses
-			tau_torsion = []
-
-			for i in range(11): # get the stresses at 11 positions and
-				tau = abs(torque[i]/(2 * height-wall_thickness)*(width-wall_thickness))*wall_thickness  #### Formel nach Wandinger-Torsion, Trägheitsmoment nicht erforderlich, sondern direkt mit Am =mittlere Fläche und Wanddicke errechnet
-				# Torsionsspannung in senkrechten und horizontalen Steg gleich, daher nur tau und nicht tau_z und tau_y
-				# muss height und width und t noch übernommen werden?
-				tau_torsion.append(tau)
+			_, modulus = material.box_torsion(profile_type, height, width, wall_thickness)
+			tau_torsion = [abs(t / modulus) for t in torque]
 
 			# get max torsion stress of the beam
 			member["tau_torsion"][frame] = tau_torsion
@@ -1382,51 +1097,7 @@ def interweave_results_pn(frame):
 			member["sigma"][frame] = member["long_stress"][frame]
 			member["max_sigma"][frame] = member["max_long_stress"][frame]
 
-			# overstress
-			member["overstress"][frame] = False
-
-			# check overstress and add 1.05 savety factor
-			safety_factor = 1.05
-			if abs(member["max_tau_shear_y"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_shear_z"][frame]) > safety_factor*member["acceptable_shear"]:
-				member["overstress"][frame] = True
-
-			if abs(member["max_tau_torsion"][frame]) > safety_factor*member["acceptable_torsion"]:
-				member["overstress"][frame] = True
-
-			# Ist das korrekt?
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
-
-			# buckling
-			if member["axial"][frame][0] < 0: # nur für Druckstäbe, axial kann nicht flippen?
-				# hier als ir das kleinere von ir_z und ir_y nehmen
-				if member["ir_y"][frame] < member["ir_z"][frame]: ir = member["ir_y"][frame]
-				else: ir = member["ir_z"][frame]
-
-				member["lamda"][frame] = L*buckling_resolution*0.5/ir # für eingespannte Stäbe ist die Knicklänge 0.5 der Stablänge L, Stablänge muss in cm sein !
-				if member["lamda"][frame] > 20: # für lamda < 20 (kurze Träger) gelten die default-Werte)
-					kn = member["knick_model"]
-					function_to_run = poly1d(polyfit(material.kn_lamda, kn, 6))
-					member["acceptable_sigma_buckling"][frame] = function_to_run(member["lamda"][frame])
-					if member["lamda"][frame] > 250: # zu schlank
-						member["acceptable_sigma_buckling"][frame] = function_to_run(250)
-						member["overstress"][frame] = True
-					if safety_factor*abs(member["acceptable_sigma_buckling"][frame]) > abs(member["max_sigma"][frame]): # Sigma
-						member["overstress"][frame] = True
-
-				else:
-					member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-
-			# without buckling
-			else:
-				member["acceptable_sigma_buckling"][frame] = member["acceptable_sigma"]
-				member["lamda"][frame] = None # to avoid missing KeyError
-
-			if abs(member["max_sigma"][frame]) > safety_factor*member["acceptable_sigma"]:
-				member["overstress"][frame] = True
+			_check_member(member, frame, L)
 
 			# lever_arm
 			lever_arm = []  # noch nicht überarbeitet
@@ -1449,8 +1120,6 @@ def interweave_results_pn(frame):
 			member["lever_arm"][frame] = lever_arm
 			member["max_lever_arm"][frame] = max(lever_arm)
 
-			# Ausnutzungsgrad
-			member["utilization"][frame] = abs(member["max_long_stress"][frame] / member["acceptable_sigma_buckling"][frame])
 
 			# Einführung in die Technische Mechanik - Festigkeitslehre, H.Balke, Springer 2010
 			normalkraft_energy = []
@@ -1647,87 +1316,25 @@ def interweave_results_pn(frame):
 		# modulus from the moments of area
 		Wy = (thickness**2)/6  # auf 1 cm Schalenbreite
 
-		# Spannungen in x und y Richrtung an den Oberflächen 1 und 2
-		'''
-		s_x_1 = membrane_x + moment_x/Wy  # für Darstellung
-		s_x_2 = membrane_x - moment_x/Wy  # für Darstellung
-		s_y_1 = membrane_y + moment_y/Wy  # für Darstellung
-		s_y_2 = membrane_y - moment_y/Wy  # für Darstellung
-		T_xy_1 = membrane_xy +  moment_xy/Wy # am Plattenrand, für Darstellung
-		T_xy_2 = membrane_xy -  moment_xy/Wy # am Plattenrand, für Darstellung
-		'''
+		# PyNite returns membrane stresses in kN/cm². Only the displayed
+		# membrane force per unit width above is multiplied by thickness.
+		s_x_1, s_x_2 = Sx - moment_x/Wy, Sx + moment_x/Wy
+		s_y_1, s_y_2 = Sy - moment_y/Wy, Sy + moment_y/Wy
+		T_xy_1, T_xy_2 = Txy - moment_xy/Wy, Txy + moment_xy/Wy
 
-		s_x_1 = membrane_x - moment_x/Wy  # für Darstellung
-		s_x_2 = membrane_x + moment_x/Wy  # für Darstellung
-		s_y_1 = membrane_y - moment_y/Wy  # für Darstellung
-		s_y_2 = membrane_y + moment_y/Wy  # für Darstellung
-		T_xy_1 = membrane_xy -  moment_xy/Wy # am Plattenrand, für Darstellung
-		T_xy_2 = membrane_xy +  moment_xy/Wy # am Plattenrand, für Darstellung
-
-
-		# Schubspannungen in x und y Richtung  infolge Querkraft in Plattenmitte
-		T_x = 1.5 * shear_x/A   # in Plattenmitte
-		T_y = 1.5 * shear_y/A   # in Plattenmitte
-
-		# Hauptspannungen 1 und 2 an den Oberflächen 1 und 2
-		# based on:
-		# https://www.umwelt-campus.de/fileadmin/Umwelt-Campus/User/TPreussler/Download/Festigkeitslehre/Foliensaetze/01_Spannungszustand.pdf
-		# https://technikermathe.de/tm2-hauptnormalspannung-berechnen
-		# midpoint
-
-		# first side
-		if s_x_1 - s_y_1 == 0: # avoid div zero
-			alpha = 0
-		else:
-			alpha = degrees(0.5 * arctan((2 * T_xy_1) / (s_x_1 - s_y_1)))
-
-		s_1 = (s_x_1 + s_y_1)/2 + sqrt(((s_x_1 - s_y_1)/2)**2 + T_xy_1**2)
-		s_2 = (s_x_1 + s_y_1)/2 - sqrt(((s_x_1 - s_y_1)/2)**2 + T_xy_1**2)
-		s_xi = (s_x_1 + s_y_1)/2 + (s_x_1 - s_y_1)/2 * cos(2*radians(alpha)) + T_xy_1 * sin(2*radians(alpha))
-
-		#if abs(s_1) > abs(s_2):
-		if abs(s_1) > abs(s_2):
-			s_1_1 = s_1
-			s_2_1 = s_2
-		else:
-			s_1_1 = s_2
-			s_2_1 = s_1
-
-		if abs(round(s_1_1,2)) == abs(round(s_xi,2)):
-			alpha_1 = alpha + 90
-		else:
-			alpha_1 = alpha
-
-		# second side
-		if s_x_2 - s_y_2 == 0: # avoid div zero
-			alpha = 0
-		else:
-			alpha = degrees(0.5 * arctan((2 * T_xy_2) / (s_x_2 - s_y_2)))
-
-		s_1 = (s_x_2 + s_y_2)/2 + sqrt(((s_x_2 - s_y_2)/2)**2 + T_xy_2**2)
-		s_2 = (s_x_2 + s_y_2)/2 - sqrt(((s_x_2 - s_y_2)/2)**2 + T_xy_2**2)
-		s_xi = (s_x_2 + s_y_2)/2 + (s_x_2 - s_y_2)/2 * cos(2*radians(alpha)) + T_xy_2 * sin(2*radians(alpha))
-
-		if abs(s_1) > abs(s_2):
-			s_1_2 = s_1
-			s_2_2 = s_2
-		else:
-			s_1_2 = s_2
-			s_2_2 = s_1
-
-		if abs(round(s_1_2,2)) == abs(round(s_xi,2)):
-			alpha_2 = alpha + 90
-		else:
-			alpha_2 = alpha
-
-		# long_stress_x = s_x
-		# sigma = s_x
-		# long_stress_y = s_y
-		# sigma_y = s_y
-		# shear_xy = membrane_xy
-		# tau_shear_xy = 1.5 * shear_x/A # for quads
-		# tau_shear_y = 1.5 * shear_y/A # for quads
-		# tau_shear_y = 1.5 * shear_y/A # for quads
+		# Principal stresses and directions measured from the local i-j axis.
+		# Keep the signed stress with greatest magnitude first on each face.
+		principal = []
+		for sx, sy, tau in ((s_x_1, s_y_1, T_xy_1), (s_x_2, s_y_2, T_xy_2)):
+			mean = (sx + sy) / 2
+			radius = hypot((sx - sy) / 2, tau)
+			high, low = mean + radius, mean - radius
+			angle = degrees(atan2(2 * tau, sx - sy)) / 2 if radius else 0.0
+			if abs(low) > abs(high):
+				high, low = low, high
+				angle += 90
+			principal.append((high, low, angle % 180))
+		(s_1_1, s_2_1, alpha_1), (s_1_2, s_2_2, alpha_2) = principal
 
 		# Vergleichsspannung an den beiden Oberflächen 1 und 2
 		sigmav1 = sqrt(s_x_1**2 + s_y_1**2 - s_x_1*s_y_1 + 3*T_xy_1**2)
@@ -1739,71 +1346,16 @@ def interweave_results_pn(frame):
 		else:
 			sigmav = sigmav1
 
-		# Vergleichsspannung in Plattenmitte
-		sigmav_m = sqrt(abs((membrane_x/A)**2 + (membrane_y/A)**2 - (membrane_x/A) * (membrane_y/A) + 3 * T_x * T_y))  # falls notwendig
-
-		overstress = False
-		# check overstress and add 1.05 safety factor
-		safety_factor = 1.05
-		#if abs(tau_shear) > safety_factor*quad["acceptable_shear"]:
-		#	overstress = True
-
-		if sigmav > safety_factor*quad["acceptable_sigmav"]:
-			overstress = True
-
-		# buckling in x-Richtung
-		if membrane_x < 0: # nur für Druckstäbe, axial kann nicht flippen?
-			quad["lamda"][frame] = length_x*5/ir # es wird hier von einer Knicklänge von 5 x der Elementlänge vorerst ausgegagen, in cm
-			if quad["lamda"][frame] > 20: # für lamda < 20 (kurze Träger) gelten die default-Werte)
-				kn = quad["knick_model"]
-				function_to_run = poly1d(polyfit(material.kn_lamda, kn, 6))
-				acceptable_sigma_buckling_x = function_to_run(quad["lamda"][frame])
-				if quad["lamda"][frame] > 250: # Schlankheit zu schlank
-					acceptable_sigma_buckling_x = function_to_run(250)
-					overstress = True
-				if safety_factor*abs(acceptable_sigma_buckling_x) > abs(sigmav): # Sigma
-					overstress = True
-
-			else:
-				acceptable_sigma_buckling_x = quad["acceptable_sigma"]
-		# without buckling
-		else:
-			acceptable_sigma_buckling_x = quad["acceptable_sigma"]
-			quad["lamda"][frame] = None # to avoid missing KeyError
-
-
-		# buckling in y-Richtung
-		if membrane_y < 0: # nur für Druckstäbe, axial kann nicht flippen?
-			quad["lamda"][frame] = length_y*5/ir # es wird hier von einer Knicklänge von 5 x der Elementlänge vorerst ausgegagen, in cm
-			if quad["lamda"][frame] > 20: # für lamda < 20 (kurze Träger) gelten die default-Werte)
-				kn = quad["knick_model"]
-				function_to_run = poly1d(polyfit(material.kn_lamda, kn, 6))
-				acceptable_sigma_buckling_y = function_to_run(quad["lamda"][frame])
-				if quad["lamda"][frame] > 250: # Schlankheit zu schlank
-					acceptable_sigma_buckling_y = function_to_run(250)
-					overstress = True
-				if safety_factor*abs(acceptable_sigma_buckling_y) > abs(sigmav): # Sigma
-					overstress = True
-
-			else:
-				acceptable_sigma_buckling_y = quad["acceptable_sigma"]
-
-		# without buckling
-		else:
-			acceptable_sigma_buckling_y = quad["acceptable_sigma"]
-			quad["lamda"][frame] = None # to avoid missing KeyError
-
-		# das kleinere ist maßgbend
-		if acceptable_sigma_buckling_x < acceptable_sigma_buckling_y:
-			quad["acceptable_sigma_buckling"][frame] = acceptable_sigma_buckling_x
-		else:
-			quad["acceptable_sigma_buckling"][frame] = acceptable_sigma_buckling_y
-
-		if abs(sigmav) > safety_factor*quad["acceptable_sigma"]:
-			overstress = True
-
-		# Ausnutzungsgrad
-		utilization = abs(sigmav / quad["acceptable_sigma_buckling"][frame])
+		# Keep both compression directions. A tensile second axis must not
+		# erase the first one. Ignore round-off near zero in membrane stresses.
+		slenderness = [length * 5 / ir for stress, length in ((Sx, length_x), (Sy, length_y))
+					   if stress < -1e-12]
+		quad["lamda"][frame] = max(slenderness, default=None)
+		limit = min((_buckling_limit(quad, value) for value in slenderness),
+					default=quad["acceptable_sigma"])
+		quad["acceptable_sigma_buckling"][frame] = limit
+		utilization = sigmav / min(limit, quad["acceptable_sigmav"])
+		overstress = any(value > 250 for value in slenderness) or utilization > STRESS_TOLERANCE
 
 		# vorerst noch weglassen
 		# Einführung in die Technische Mechanik - Festigkeitslehre, H.Balke, Springer 2010
@@ -1875,6 +1427,15 @@ def interweave_results_pn(frame):
 	text +=  basics.timer.stop()
 	basics.print_data(text)
 
+	# Check the fresh solve, not the utilization copied from the previous frame.
+	critical = [int(idx) for idx, member in members.items()
+				if member["profile_type"] == "large_steel_hollow"
+				and max(member["height"][frame], member["width"][frame]) >= material.MAX_SECTION_SIZE - 1e-6
+				and (member["overstress"][frame] or member["utilization"][frame] > 1)]
+	if critical:
+		data["frames"][frame]["lsh_at_limit"] = critical
+		basics.print_data(f"Warning: frame {frame}, steel hollow members overloaded at {material.MAX_SECTION_SIZE:g} cm: {critical}")
+
 	data["done"][str(frame)] = True
 
 	# set frame for viz
@@ -1882,181 +1443,196 @@ def interweave_results_pn(frame):
 	bpy.context.view_layer.update()
 
 
+# Only the basis (frame 0) is solved before the objective can be validated.
+# Keep the other frames in place until the new reference is accepted.
+_basis_backup = None
+_SECTION_FIELDS = {"members": ("height", "width", "wall_thickness", "profile", "angle"),
+				   "quads": ("thickness",)}
+
+
+def start_shape_optimization(data):
+	global _basis_backup
+	scene = bpy.context.scene
+	if not basics.validate_run(scene):
+		return False
+	shape_keys = data["structure"].data.shape_keys
+	if not shape_keys or len(shape_keys.key_blocks) < 2:
+		basics.popup(lines=["Add a shape key in addition to the basis before optimizing."])
+		return False
+	if not basics.fitness_weights(scene.phaenotyp, data):
+		basics.popup(lines=["Choose a fitness criterion available for this model.",
+							"Geometrical mode uses geometry and assigned mass only."
+							if scene.phaenotyp.calculation_type == "geometrical" else "Strain energy requires members."])
+		return False
+	basics.invalidate_legacy_results(data)
+	metadata = {key: data[key].to_dict() for key in ("individuals", "environment", "done", "frames")}
+	previous = {}
+	for kind in _SECTION_FIELDS:
+		for key, element in data[kind].items():
+			values = {}
+			for field, frames in element.items():
+				if not hasattr(frames, "get") or "0" not in frames:
+					continue
+				value = frames["0"]
+				# Detach Blender arrays (including nested position vectors).
+				if hasattr(value, "to_list"):
+					value = value.to_list()
+				elif isinstance(value, list):
+					value = [list(row) for row in value]
+				values[field] = value
+			previous[kind, key] = values
+	keys = shape_keys.key_blocks
+	_basis_backup = (scene, scene.frame_start, scene.frame_end, scene.frame_current,
+					 [k.value for k in keys[1:]], metadata, previous)
+	for key in metadata:
+		data[key] = {}
+	for kind, fields in _SECTION_FIELDS.items():
+		for element in data[kind].values():
+			for field in fields:
+				if "0" in element[field]:
+					del element[field]["0"]
+	return True
+
+
+def restore_previous_search():
+	"""Roll back a rejected or interrupted basis without copying full result histories."""
+	global _basis_backup
+	if _basis_backup is None:
+		return
+	scene, start, end, frame, chromosome, metadata, previous = _basis_backup
+	_basis_backup = None
+	if scene not in bpy.data.scenes[:] or not scene.get("<Phaenotyp>"):
+		return
+	data = scene["<Phaenotyp>"]
+	for key, value in metadata.items():
+		data[key] = value
+	for (kind, key), values in previous.items():
+		for field, frames in data[kind][key].items():
+			if field in values:
+				frames["0"] = values[field]
+			elif hasattr(frames, "get") and "0" in frames:
+				del frames["0"]
+	scene.frame_start, scene.frame_end, scene.frame_current = start, end, frame
+	keys = data["structure"].data.shape_keys
+	if keys and len(keys.key_blocks) == len(chromosome) + 1:
+		geometry.set_shape_keys(keys.key_blocks, chromosome)
+	bpy.context.view_layer.update()
+	if scene == bpy.context.scene and basics.frame_done(data, frame):
+		geometry.update_geometry_post()
+
+
+def _solve_batch():
+	# The queue is built before preparation starts. Detach only when this
+	# batch is complete. Earlier results already live in the scene by frame.
+	models, basics.models = basics.models, {}
+	basics.feas = {}
+	run_mp(models)
+
+
 def calculate_frames(start, end):
+	if bpy.context.scene.phaenotyp.calculation_type == "geometrical":
+		# Commit edits so the evaluated mesh includes the current shape keys.
+		if bpy.context.mode == "EDIT_MESH":
+			bpy.ops.object.mode_set(mode="OBJECT")
+		for frame in range(start, end):
+			basics.jobs.append([evaluate_geometry, frame])
+		return
+
 	if not bpy.data.filepath:
 		basics.popup(lines=["Please save the Blender file before running a calculation."])
 		return
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	calculation_type = phaenotyp.calculation_type
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	quads = data["quads"]
-
-	# for PyNite
-	prepare_fea = prepare_fea_pn
-	interweave_results = interweave_results_pn
-
-	# create list of models in basics.models
 	for frame in range(start, end):
-		basics.jobs.append([prepare_fea, frame])
-
-	# run mp and get results
-	basics.jobs.append([run_mp, basics.models])
-
-	# wait for it and interweave results to data
+		basics.jobs.append([prepare_fea_pn, frame])
+	basics.jobs.append([_solve_batch])
 	for frame in range(start, end):
-		basics.jobs.append([interweave_results, frame])
+		basics.jobs.append([interweave_results_pn, frame])
 
-	
+
 def optimize_members_rotation():
-	'''
-	Is adapting member orientation step by step.
-	The reduction is based on the utilization of the elements.
-	'''
+	"""Align the stiff axis with the largest resultant bending moment."""
 	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	frame = bpy.context.scene.frame_current
-	frame = str(frame)
-	
-	for id, member in members.items():
-		if member["orientation"] == "optimize":
-			m_y = max(member["moment_y"][frame])
-			m_z = max(member["moment_z"][frame])
-			angle_degrees = -atan2(m_y, m_z)
-			angle = (angle_degrees + 360) % 180
-			member["angle"][frame] = angle
+	frame = str(scene.frame_current)
+	for member in scene["<Phaenotyp>"]["members"].values():
+		if member["orientation"] != "optimize":
+			continue
+		iy, iz = member["Iy"][frame], member["Iz"][frame]
+		if iy == iz:
+			continue
+		# Both components must come from the same station. They are local
+		# to the previously solved orientation, so apply a relative rotation.
+		pairs = zip(member["moment_y"][frame], member["moment_z"][frame])
+		my, mz = max(pairs, key=lambda pair: pair[0]**2 + pair[1]**2)
+		if my*my + mz*mz < 1e-18:
+			continue
+		delta = degrees(atan2(mz, my)) + (90 if iz > iy else 0)
+		angle = (member["angle"][frame] + delta) % 180
+		member["angle"][frame] = 0.0 if min(angle, 180-angle) < 1e-8 else angle
+
+def _section_scale(element, frame, exponent=1/3):
+	"""Grow a warned section even when its stress utilization alone would not."""
+	utilization = abs(element["utilization"][frame])
+	if element["overstress"][frame] and utilization <= 1:
+		return 1.1
+	return utilization ** exponent
+
 
 def utilization_members_pipes():
-	'''
-	Is adapting the diameters of members step by step.
-	The reduction is based on the utilization of the elements.
-	'''
 	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	frame = bpy.context.scene.frame_current
-
-	for id, member in members.items():
+	frame = str(scene.frame_current)
+	for member in scene["<Phaenotyp>"]["members"].values():
 		profile_type = member["profile_type"]
-		if profile_type in ["round_hollow", "round_solid"]:
-			frame = str(frame)
-			util = member["utilization"][frame]
-			height = member["height"][frame]
-			width = member["width"][frame]
-			wall_thickness = member["wall_thickness"][frame]
+		if profile_type not in ("round_hollow", "round_solid"):
+			continue
+		height = member["height"][frame]
+		minimum = material.MIN_SECTION_SIZE
+		if profile_type == "round_hollow":
+			wall = member["wall_thickness"][frame]
+			minimum = max(minimum, height * material.MIN_SECTION_SIZE / wall)
+		diameter = min(material.MAX_SECTION_SIZE, max(minimum, height * _section_scale(member, frame)))
+		member["height"][frame] = member["width"][frame] = diameter
+		if profile_type == "round_hollow":
+			member["wall_thickness"][frame] = wall * (diameter / height)
 
-			# Skalierungsfaktor für Biegestäbe
-			scale_factor = util ** (1/3)
-
-			# proportionale Skalierung in alle Richtungen
-			member["height"][frame] = height * scale_factor
-			member["width"][frame] = width * scale_factor
-			
-			# minimale Größe setzen
-			if member["height"][str(frame)] < 0.001:
-				member["height"][str(frame)] = 0.001
-				member["width"][str(frame)] = 0.001
 
 def utilization_members_rect():
-	'''
-	Is adapting the height an width members step by step.
-	The change is based on the utilization of the elements.
-	'''
+	"""Scale rectangular sections proportionally within the input limits."""
 	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	frame = bpy.context.scene.frame_current
-
-	for id, member in members.items():
+	frame = str(scene.frame_current)
+	for member in scene["<Phaenotyp>"]["members"].values():
 		profile_type = member["profile_type"]
-		if profile_type in ["rect_solid"]:
-			frame = str(frame)
-			util = member["utilization"][frame]
-			height = member["height"][frame]
-			width = member["width"][frame]
-			# wall_thickness = member["wall_thickness"][frame]
+		if profile_type not in ("rect_solid", "rect_hollow"):
+			continue
+		height = member["height"][frame]
+		width = member["width"][frame]
+		scale = max(_section_scale(member, frame), material.MIN_SECTION_SIZE / min(height, width))
+		if profile_type == "rect_hollow":
+			wall = member["wall_thickness"][frame]
+			scale = max(scale, material.MIN_SECTION_SIZE / wall)
+		scale = min(scale, material.MAX_SECTION_SIZE / max(height, width))
+		member["height"][frame] = height * scale
+		member["width"][frame] = width * scale
+		if profile_type == "rect_hollow":
+			member["wall_thickness"][frame] = wall * scale
 
-			# Skalierungsfaktor für Biegestäbe
-			scale_factor = util ** (1/3)
-
-			# proportionale Skalierung in alle Richtungen
-			member["height"][frame] = height * scale_factor
-			member["width"][frame] = width * scale_factor
-
-			# minimale Größe setzen
-			if member["height"][str(frame)] < 0.005:
-				member["height"][str(frame)] = 0.005
-			if member["width"][str(frame)] < 0.002:
-				member["width"][str(frame)] = 0.002
-
-		if profile_type in ["rect_hollow"]:
-			frame = str(frame)
-			util = member["utilization"][frame]
-			height = member["height"][frame]
-			width = member["width"][frame]
-			wall_thickness = member["wall_thickness"][frame]
-
-			# Skalierungsfaktor für Biegestäbe
-			scale_factor = util ** (1/3)
-
-			# proportionale Skalierung in alle Richtungen
-			member["height"][frame] = height * scale_factor
-			member["width"][frame] = width * scale_factor
-			member["wall_thickness"][frame]= wall_thickness * scale_factor
-
-			# minimale Größe setzen, Einheiten in Meter?
-			if member["height"][str(frame)] < 0.005:
-				member["height"][str(frame)] = 0.005
-			if member["width"][str(frame)] < 0.0025:
-				member["width"][str(frame)] = 0.0025
-			if member["wall_thickness"][str(frame)] < 0.0005:
-				member["wall_thickness"][str(frame)] = 0.0005
 
 def utilization_members_large_steel_hollow():
-	'''
-	Is adapting the height an width members step by step.
-	The change is based on the utilization of the elements.
-	'''
+	"""Scale large steel hollow sections by utilization within the limits in cm."""
 	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	frame = bpy.context.scene.frame_current
+	frame = str(scene.frame_current)
+	for member in scene["<Phaenotyp>"]["members"].values():
+		if member["profile_type"] != "large_steel_hollow":
+			continue
 
-	for id, member in members.items():
-		profile_type = member["profile_type"]
-		if profile_type in ["large_steel_hollow"]:
-			frame = str(frame)
-			util = member["utilization"][frame]
-			height = member["height"][frame]
-			width = member["width"][frame]
-			flange_thickness = member["wall_thickness"][frame]
+		height = member["height"][frame]
+		width = member["width"][frame]
+		wall = member["wall_thickness"][frame]
+		# Limit the common scale to preserve proportions at the upper bound.
+		scale = min(_section_scale(member, frame),
+					material.MAX_SECTION_SIZE / max(height, width))
+		member["height"][frame] = max(material.LSH_MIN_HEIGHT, height * scale)
+		member["width"][frame] = max(material.LSH_MIN_WIDTH, width * scale)
+		member["wall_thickness"][frame] = max(material.LSH_MIN_WALL, wall * scale)
 
-			# Skalierungsfaktor für Biegestäbe
-			scale_factor = util ** (1/3)
-
-			# proportionale Skalierung in alle Richtungen
-			member["height"][frame] = height * scale_factor
-			member["width"][frame] = width * scale_factor
-			member["wall_thickness"][frame] = flange_thickness * scale_factor
-			
-			# Dicke von 0.66 bei Abfrage
-			#member["web_thickness"][frame] = member["flange_thickness"][frame] * 0.66
-
-			# minimale Größe setzen, Einheiten in Meter? Diese sind um die Hälfte kleiner als sie einn Träger HL 920 x 1377 entspricht, um beim
-			# Optimieren nicht auf andere Profile springt- Ewtas größere (zb 75 % ) als  Minmialwerte bei der Eingabe seetzen
-			if member["height"][str(frame)] < 50:
-				member["height"][str(frame)] = 50
-			if member["width"][str(frame)] < 23.6:
-				member["width"][str(frame)] = 23.6
-			if member["wall_thickness"][str(frame)] < 0.57:
-				member["wall_thickness"][str(frame)] = 0.57
-	
 def utilization_members_profiles():
 	'''
 	Is adapting the diameters of members step by step.
@@ -2107,45 +1683,38 @@ def utilization_members_profiles():
 		text = [f"Critical members are:{critical_members}. Run again to optimize again / consider to adapt the shape or change the profile type."]
 		basics.popup(lines = text)
 
-def utilization_members_all():
-	optimize_members_rotation()
-	utilization_members_pipes()
-	utilization_members_rect()
-	utilization_members_profiles()
-	utilization_members_large_steel_hollow()
-	
-def quads_approximate_sectional():
-	'''
-	Is adapting the thickness of quads step by step.
-	The reduction is based on the overstress of the elements.
-	'''
+def _quad_inputs_ready(quads, frame, fields):
+	"""Check the entire frame before changing any thicknesses."""
+	for quad_id, quad in quads.items():
+		for field in fields:
+			value = quad.get(field, {}).get(str(frame))
+			if value is None or not isfinite(value) or (field == "thickness" and value <= 0):
+				basics.jobs.clear()
+				basics.popup(lines=[
+					f"Quad {quad_id} has missing or invalid {field} for frame {frame}.",
+					"Recalculate this frame before optimizing."])
+				return False
+	return True
+
+def optimize_quad_thickness(result, frame):
 	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
+	scene.frame_current = frame
 	data = scene["<Phaenotyp>"]
 	quads = data["quads"]
-	frame = bpy.context.scene.frame_current
+	frame = str(scene.frame_current)
+	fields = ("thickness", "overstress") if result == "overstress" else ("thickness", "overstress", "utilization")
+	if not _quad_inputs_ready(quads, frame, fields):
+		return False
 
-	for id, quad in quads.items():
-		if quad["overstress"][str(frame)]:
-			quad["thickness"][str(frame)] = quad["thickness"][str(frame)] * 1.1
-
+	data["done"][frame] = False
+	for quad in quads.values():
+		if result == "overstress":
+			factor = 1.1 if quad["overstress"][frame] else 0.9
 		else:
-			quad["thickness"][str(frame)] = quad["thickness"][str(frame)] * 0.9
-
-def quads_utilization_sectional():
-	'''
-	Is adapting the thickness of quads by utilization.
-	'''
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	quads = data["quads"]
-	frame = bpy.context.scene.frame_current
-
-	for id, quad in quads.items():
-		ang = quad["utilization"][str(frame)]
-		faktor_d = (abs(ang))**(1/3) # taken from members
-		quad["thickness"][str(frame)] = quad["thickness"][str(frame)] * faktor_d
+			factor = _section_scale(quad, frame)
+		target = quad["thickness"][frame] * factor
+		quad["thickness"][frame] = min(material.MAX_QUAD_THICKNESS, max(material.MIN_QUAD_THICKNESS, target))
+	return True
 
 def decimate_topology():
 	'''
@@ -2253,6 +1822,13 @@ def copy_d_t_from_prev(frame):
 	quads = data["quads"]
 	members = data["members"]
 
+	# Copy a consistent snapshot, but keep the destination out of reports
+	# until the solver has calculated results for the new dimensions.
+	quad_fields = ("thickness", "overstress", "utilization")
+	if not _quad_inputs_ready(quads, frame-1, quad_fields):
+		return
+	data["done"][str(frame)] = False
+
 	# copy previous frame to current
 	for id, member in members.items():
 		member["height"][str(frame)] = member["height"][str(frame-1)]
@@ -2266,302 +1842,127 @@ def copy_d_t_from_prev(frame):
 		member["acceptable_sigma_buckling"][str(frame)] = member["acceptable_sigma_buckling"][str(frame-1)]
 		
 		member["angle"][str(frame)] = member["angle"][str(frame-1)]
+		if member["orientation"] == "optimize":
+			for field in ("moment_y", "moment_z", "Iy", "Iz"):
+				member[field][str(frame)] = member[field][str(frame-1)]
 
 	for id, quad in quads.items():
-		quad["thickness"][str(frame)] = quad["thickness"][str(frame-1)]
-		quad["overstress"][str(frame)] = quad["overstress"][str(frame-1)]
+		for field in quad_fields:
+			quad[field][str(frame)] = quad[field][str(frame-1)]
+
+def optimize_member_sections(opt_type, frame):
+	"""Invalidate the old solve as soon as manual or batch optimization starts."""
+	scene = bpy.context.scene
+	scene.frame_current = frame
+	scene["<Phaenotyp>"]["done"][str(frame)] = False
+	optimize_members_rotation()
+	optimizers = {
+		"pipes": utilization_members_pipes,
+		"rect": utilization_members_rect,
+		"profiles": utilization_members_profiles,
+		"lsh": utilization_members_large_steel_hollow,
+	}
+	if opt_type == "all":
+		for optimize in optimizers.values():
+			optimize()
+	elif opt_type != "none":
+		optimizers[opt_type]()
 
 def sectional_optimization(frame):
-	'''
-	Is handling the different types of optimization for animation, bf,
-	gd and ga. The function is reading the type of calculation from
-	phaenotyp directly.
-	:param start: Start frame to begin at.
-	:param end: End frame to stop with.
-	'''
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	obj = data["structure"]
-	shape_keys = obj.data.get("shape_keys")
-	members = data["members"]
-
-	environment = data["environment"]
-	individuals = data["individuals"]
-
-	# for PyNite
-	prepare_fea = prepare_fea_pn
-	interweave_results = interweave_results_pn
+	"""Optimize a prepared frame before the next solve."""
+	phaenotyp = bpy.context.scene.phaenotyp
 
 	# update scene
 	bpy.context.scene.frame_current = frame
 	bpy.context.view_layer.update()
 
-	opt_type = phaenotyp.optimization_pn
-	if opt_type == "none": optimize_members_rotation()
-	if opt_type == "pipes": utilization_members_pipes()
-	if opt_type == "rect": utilization_members_rect()
-	if opt_type == "profiles": utilization_members_profiles()
-	if opt_type == "lsh": utilization_members_large_steel_hollow()
-	if opt_type == "all": utilization_members_all()
-		
-	if phaenotyp.optimization_quads == "approximate":
-		quads_approximate_sectional()
+	if phaenotyp.optimization_quads == "approximate" and not optimize_quad_thickness("overstress", frame):
+		return
+	if phaenotyp.optimization_quads == "utilization" and not optimize_quad_thickness("utilization", frame):
+		return
 
-	if phaenotyp.optimization_quads == "utilization":
-		quads_utilization_sectional()
-
-	# apply shape keys
-	if shape_keys:
-		#.get(key_blocks)
-		shape_keys = data.shape_keys
-		chromosome = data.chromosome[str(frame)]
-		geometry.set_shape_keys(shape_keys, chromosome)
+	optimize_member_sections(phaenotyp.optimization_pn, frame)
 
 	text = "sectional_optimization for " + str(frame) + " done"
 	basics.print_data(text)
 
 def set_basis_fitness():
+	global _basis_backup
 	scene = bpy.context.scene
 	data = scene["<Phaenotyp>"]
-	individuals = data["individuals"]
-	individuals["0"]["fitness"]["weighted"] = 1
+	basis = data["individuals"]["0"]["fitness"]
+	if not basics.fitness_weights(scene.phaenotyp, data, basis):
+		basics.jobs.clear()
+		restore_previous_search()
+		basics.popup(lines=["All selected fitness criteria are zero on the basis model.",
+							"Choose a criterion with a nonzero reference value."])
+		return
+	if _basis_backup is not None:
+		# Later candidates must start with the assigned section, not old sizes.
+		for kind, fields in _SECTION_FIELDS.items():
+			for element in data[kind].values():
+				for field in fields:
+					element[field] = {"0": element[field]["0"]}
+		_basis_backup = None
+		data["results"] = {}
+	basis["weighted"] = 1.0
+
+
+def _mean_deflection(elements, frame, reverse=False):
+	"""Mean displacement magnitude in metres at the stored sampling points."""
+	total = 0.0
+	for element in elements.values():
+		initial = array(element["initial_positions"][frame])
+		# Member samples start at the j-node, recovered curves at the i-node.
+		if reverse:
+			initial = initial[::-1]
+		delta = array(element["deflection"][frame]) - initial
+		total += float(linalg.norm(delta, axis=1).mean())
+	return basics.avoid_div_zero(total, len(elements))
+
 
 def calculate_fitness(frame):
-	'''
-	Is calculating the fitness fo the given frame.
-	:param frame: Frame to work with
-	'''
 	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
-	obj = data["structure"]
-	members = data["members"]
-	quads = data["quads"]
-
-	bpy.context.scene.frame_current = frame
-
-	environment = data["environment"]
+	members, quads = data["members"], data["quads"]
+	scene.frame_current = frame
+	key = str(frame)
+	result = data["frames"][key]
 	individuals = data["individuals"]
-
-	# calculate fitness
-	individual = individuals[str(frame)]
-
-	# volume
-	volume = data["frames"][str(frame)]["volume"]
-	fitness_volume = volume
-
-	# area
-	area = data["frames"][str(frame)]["area"]
-	fitness_area = area
-
-	# weight
-	weight = data["frames"][str(frame)]["weight"]
-	fitness_weight = weight
-
-	# rise
-	rise = data["frames"][str(frame)]["rise"]
-	fitness_rise = rise
-
-	# span
-	span = data["frames"][str(frame)]["span"]
-	fitness_span = span
-
-	# cantilever
-	cantilever = data["frames"][str(frame)]["cantilever"]
-	fitness_cantilever = cantilever
-
-	if phaenotyp.calculation_type != "geometrical":
-		forces = []
-		for id, member in members.items():
-			v_0 = member["initial_positions"][str(frame)]
-			v_1 = member["deflection"][str(frame)]
-
-			v_0 = array(v_0)
-			v_1 = array(v_1)
-
-			# mulitply with 0.5  because two vertices per member
-			dist = (linalg.norm(v_1) + linalg.norm(v_0)) * 0.5
-
-			forces.append(dist)
-
-		sum_forces = 0
-		for force in forces:
-			sum_forces = sum_forces + abs(force)
-
-		fitness_deflection_members = basics.avoid_div_zero(sum_forces, len(forces))
-
-		# deflection for quads
-		forces = []
-		for id, quad in quads.items():
-			for i in range(4):
-				v_0 = quad["initial_positions"][str(frame)][i]
-				v_1 = quad["deflection"][str(frame)][i]
-
-				v_0 = array(v_0)
-				v_1 = array(v_1)
-
-				# mulitply with 0.25  because four vertices per quad
-				dist = (linalg.norm(v_1) + linalg.norm(v_0)) * 0.25
-
-				forces.append(dist)
-
-		sum_forces = 0
-		for force in forces:
-			sum_forces = sum_forces + abs(force)
-
-		fitness_deflection_quads = basics.avoid_div_zero(sum_forces, len(forces))
-
-		# average_sigma members
-		forces = []
-		for id, member in members.items():
-			force = member["max_sigma"][str(frame)]
-			forces.append(force)
-
-		sum_forces = 0
-		for force in forces:
-			sum_forces = sum_forces + abs(force)
-
-		fitness_average_sigma_members = basics.avoid_div_zero(sum_forces, len(forces))
-
-		# average_sigmav quads
-		forces = []
-		for id, quad in quads.items():
-			force = quad["sigmav"][str(frame)]
-			forces.append(force)
-
-		sum_forces = 0
-		for force in forces:
-			sum_forces = sum_forces + abs(force)
-
-		fitness_average_sigmav_quads = basics.avoid_div_zero(sum_forces, len(forces))
-
-		forces = []
-		for id, member in members.items():
-			values = []
-			for value in member["strain_energy"][str(frame)]:
-				values.append(value)
-			force = basics.return_max_diff_to_zero(values)
-			forces.append(force)
-
-		sum_forces = 0
-		for force in forces:
-			sum_forces = sum_forces + abs(force)
-
-		if len(forces) > 0:
-			fitness_average_strain_energy = sum_forces / len(forces)
-		else:
-			fitness_average_strain_energy = 0
-
-		'''
-		if environment["fitness_function"] == "lever_arm_model":
-			forces = []
-			for id, member in members.items():
-				force = member["max_lever_arm"][str(frame)]
-				forces.append(force)
-
-			sum_forces = 0
-			for force in forces:
-				sum_forces = sum_forces + abs(force)
-
-			fitness = sum_forces *(-1)
-
-		if environment["fitness_function"] == "lever_arm_bending":
-			forces = []
-			for id, member in members.items():
-				force = member["max_lever_arm"][str(frame)]
-				forces.append(force)
-
-			sum_forces = 0
-			for force in forces:
-				sum_forces = sum_forces + abs(force)
-
-			fitness = sum_forces
-		'''
-
-	# pass to individual
-	individual["fitness"]["volume"] = fitness_volume
-	individual["fitness"]["area"] = fitness_area
-	individual["fitness"]["weight"] = fitness_weight
-	individual["fitness"]["rise"] = fitness_rise
-	individual["fitness"]["span"] = fitness_span
-	individual["fitness"]["cantilever"] = fitness_cantilever
-	if phaenotyp.calculation_type != "geometrical":
-		individual["fitness"]["deflection_members"] = fitness_deflection_members
-		individual["fitness"]["average_sigma_members"] = fitness_average_sigma_members
-		individual["fitness"]["deflection_quads"] = fitness_deflection_quads
-		individual["fitness"]["average_sigmav_quads"] = fitness_average_sigmav_quads
-		individual["fitness"]["average_strain_energy"] = fitness_average_strain_energy
+	fitness = individuals[key]["fitness"]
+	fitness.clear()
+	if result.get("geometrical"):
+		for field in basics.GEOMETRY_FIELDS:
+			if field in result:
+				fitness[field] = result[field]
+	else:
+		for field in basics.COMMON_FITNESS_FIELDS:
+			fitness[field] = result[field]
+		fitness["deflection_members"] = _mean_deflection(members, key, reverse=True)
+		fitness["deflection_quads"] = _mean_deflection(quads, key)
+		fitness["average_sigma_members"] = basics.avoid_div_zero(
+			sum(abs(m["max_sigma"][key]) for m in members.values()), len(members))
+		fitness["average_sigmav_quads"] = basics.avoid_div_zero(
+			sum(abs(q["sigmav"][key]) for q in quads.values()), len(quads))
+		fitness["average_strain_energy"] = basics.avoid_div_zero(
+			sum(max(map(abs, m["strain_energy"][key])) for m in members.values()), len(members))
 
 	if frame != 0:
-		# get from basis
-		basis_fitness = individuals["0"]["fitness"]
+		p = scene.phaenotyp
+		basis = individuals["0"]["fitness"]
+		weights = basics.fitness_weights(p, data, basis)
+		if not weights:
+			basics.jobs.clear()
+			basics.popup(lines=["No usable fitness criterion. Check your weights and basis model."])
+			return
+		weighted = 0.0
+		for field, weight in weights.items():
+			ratio = fitness[field] / basis[field]
+			if getattr(p, "fitness_" + field + "_invert", False):
+				# A zero value cannot be a better result when maximizing.
+				ratio = 1.0 / max(ratio, 1e-12)
+			weighted += weight * ratio
+		fitness["weighted"] = weighted / sum(weights.values())
 
-		# flipped values
-		if phaenotyp.fitness_volume_invert:
-			weighted = basics.avoid_div_zero(1, fitness_volume) * basis_fitness["volume"] * phaenotyp.fitness_volume
-		# the values of weighted at basis is 1, all other frames are weighted to this value
-		else:
-			weighted = basics.avoid_div_zero(1, basis_fitness["volume"]) * fitness_volume * phaenotyp.fitness_volume
-
-		if phaenotyp.fitness_area_invert:
-			weighted += basics.avoid_div_zero(1, fitness_area) * basis_fitness["area"] * phaenotyp.fitness_area
-		else:
-			weighted += basics.avoid_div_zero(1, basis_fitness["area"]) * fitness_area * phaenotyp.fitness_area
-
-		if phaenotyp.fitness_weight_invert:
-			weighted += basics.avoid_div_zero(1, fitness_weight) * basis_fitness["weight"] * phaenotyp.fitness_weight
-		else:
-			weighted += basics.avoid_div_zero(1, basis_fitness["weight"]) * fitness_weight * phaenotyp.fitness_weight
-
-		if phaenotyp.fitness_rise_invert:
-			weighted += basics.avoid_div_zero(1, fitness_rise) * basis_fitness["rise"] * phaenotyp.fitness_rise
-		else:
-			weighted += basics.avoid_div_zero(1, basis_fitness["rise"]) * fitness_rise * phaenotyp.fitness_rise
-
-		if phaenotyp.fitness_span_invert:
-			weighted += basics.avoid_div_zero(1, fitness_span) * basis_fitness["span"] * phaenotyp.fitness_span
-		else:
-			weighted += basics.avoid_div_zero(1, basis_fitness["span"]) * fitness_span * phaenotyp.fitness_span
-
-		if phaenotyp.fitness_cantilever_invert:
-			weighted += basics.avoid_div_zero(1, fitness_cantilever) * basis_fitness["cantilever"] * phaenotyp.fitness_cantilever
-		else:
-			weighted += basics.avoid_div_zero(1, basis_fitness["cantilever"]) * fitness_cantilever * phaenotyp.fitness_cantilever
-
-		if phaenotyp.calculation_type != "geometrical":
-			if phaenotyp.fitness_deflection_members_invert:
-				weighted += basics.avoid_div_zero(1, fitness_deflection_members) * basis_fitness["deflection_members"] * phaenotyp.fitness_deflection_members
-			else:
-				weighted += basics.avoid_div_zero(1, basis_fitness["deflection_members"]) * fitness_deflection_members * phaenotyp.fitness_deflection_members
-
-			weighted += basics.avoid_div_zero(1, basis_fitness["average_sigma_members"]) * fitness_average_sigma_members * phaenotyp.fitness_average_sigma_members
-
-			if phaenotyp.fitness_deflection_quads_invert:
-				weighted += basics.avoid_div_zero(1, fitness_deflection_quads) * basis_fitness["deflection_quads"] * phaenotyp.fitness_deflection_quads
-			else:
-				weighted += basics.avoid_div_zero(1, basis_fitness["deflection_quads"]) * fitness_deflection_quads * phaenotyp.fitness_deflection_quads
-
-			weighted += basics.avoid_div_zero(1, basis_fitness["average_sigmav_quads"]) * fitness_average_sigmav_quads * phaenotyp.fitness_average_sigmav_quads
-			weighted += basics.avoid_div_zero(1, basis_fitness["average_strain_energy"]) * fitness_average_strain_energy * phaenotyp.fitness_average_strain_energy
-
-
-		# if all sliders are set to one, the weight is 6 (with 6 fitness sliders)
-		weight = phaenotyp.fitness_volume
-		weight += phaenotyp.fitness_area
-		weight += phaenotyp.fitness_weight
-		weight += phaenotyp.fitness_rise
-		weight += phaenotyp.fitness_span
-		weight += phaenotyp.fitness_cantilever
-		if phaenotyp.calculation_type != "geometrical":
-			weight += phaenotyp.fitness_deflection_members
-			weight += phaenotyp.fitness_deflection_quads
-			weight += phaenotyp.fitness_average_sigma_members
-			weight += phaenotyp.fitness_average_sigmav_quads
-			weight += phaenotyp.fitness_average_strain_energy
-
-		# the overall weighted-value is always 1 for the basis individual
-		individual["fitness"]["weighted"] = basics.avoid_div_zero(weighted, weight)
-
-	text = "calculate fitness for frame " + str(frame) + " done"
-	basics.print_data(text)
+	result["fitness_current"] = True
+	basics.print_data("calculate fitness for frame " + key + " done")

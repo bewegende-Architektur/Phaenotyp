@@ -863,6 +863,8 @@ def set_support():
 					phaenotyp.rot_z
 					]
 
+				if phaenotyp.calculation_type == "geometrical":
+					support = [phaenotyp.loc_x] * 3 + [False] * 3
 				data["supports"][str(id)] = support
 
 				# delete support if user is deleting the support
@@ -874,6 +876,8 @@ def set_support():
 
 				if not fixed:
 					data["supports"].pop(str(id))
+				else:
+					data["panel_state"]["supports_pending"] = False
 
 		# delete obj if existing
 		basics.delete_obj_if_existing("<Phaenotyp>support_" + str(scene_id))
@@ -893,7 +897,11 @@ def set_support():
 def set_member():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
-	material.initialize_member(phaenotyp)
+	try:
+		material.initialize_member(phaenotyp)
+	except ValueError as exc:
+		basics.popup(lines=[str(exc)])
+		return
 	data = scene["<Phaenotyp>"]
 	scene_id = data["scene_id"]
 	obj = data["structure"]
@@ -925,7 +933,7 @@ def set_member():
 
 			member["profile_type"] = phaenotyp.profile_type
 			member["orientation"] = phaenotyp.member_orientation
-			member["member_type"] = phaenotyp.member_type
+			member["member_type"] = "full" if phaenotyp.calculation_type == "first_order_linear" else phaenotyp.member_type
 			member["buckling_resolution"] = phaenotyp.buckling_resolution
 			member["orientation"] = phaenotyp.member_orientation
 
@@ -1041,6 +1049,16 @@ def set_member():
 def set_quad():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
+	if phaenotyp.calculation_type == "geometrical" and phaenotyp.material_quads != "custom":
+		mat = next(m for m in material.library_quads if m[0] == phaenotyp.material_quads)
+		keys = ("E", "G", "nu", "rho", "acceptable_sigma", "acceptable_shear", "acceptable_sigmav", "knick_model")
+		material.current_quads.update(zip(keys, mat[2:]))
+	if phaenotyp.material_quads == "custom":
+		try:
+			material.initialize_custom_quad(phaenotyp)
+		except ValueError as exc:
+			basics.popup(lines=[str(exc)])
+			return
 	data = scene["<Phaenotyp>"]
 	scene_id = data["scene_id"]
 	obj = data["structure"]
@@ -1049,8 +1067,6 @@ def set_quad():
 
 	bpy.ops.object.mode_set(mode="OBJECT")
 
-	# this operator is only working for PyNite
-	# it is only called in this calculation_type
 	for face in obj.data.polygons:
 		if face.select:
 			id = face.index
@@ -1171,7 +1187,17 @@ def set_quad():
 	# to avoid key-error in optimization
 	data["done"][str(frame)] = False
 
+def _require_structural_analysis():
+	"""Guard direct operator calls and shortcuts as well as the visible panels."""
+	if bpy.context.scene.phaenotyp.calculation_type == "geometrical":
+		basics.popup(lines=["This operation requires structural analysis."])
+		return False
+	return True
+
+
 def set_load():
+	if not _require_structural_analysis():
+		return
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
@@ -1181,7 +1207,6 @@ def set_load():
 	quads = data["quads"]
 	obj = data["structure"]
 
-	calculation_type = phaenotyp.calculation_type
 
 	# create load
 	#bpy.ops.object.mode_set(mode="OBJECT") # <---- to avoid "out-of-range-error" on windows
@@ -1209,35 +1234,23 @@ def set_load():
 				if vertex.select:
 					id = vertex.index
 
-					if calculation_type not in ['geometrical']:
-						load = [
-							phaenotyp.load_FX,
-							phaenotyp.load_FY,
-							phaenotyp.load_FZ,
-							phaenotyp.load_MX,
-							phaenotyp.load_MY,
-							phaenotyp.load_MZ
-							]
-					else:
-						load = [
-							phaenotyp.load_FX,
-							phaenotyp.load_FY,
-							phaenotyp.load_FZ
-							]
+					load = [
+						phaenotyp.load_FX,
+						phaenotyp.load_FY,
+						phaenotyp.load_FZ,
+						phaenotyp.load_MX,
+						phaenotyp.load_MY,
+						phaenotyp.load_MZ
+						]
 
 					data["loads_v"][str(id)] = load
 
 					# delete load if user is deleting the load
 					# (set all conditions to False and apply)
 					force = False
-					if calculation_type not in ['geometrical']:
-						for i in range(6):
-							if load[i] != 0:
-								force = True
-					else:
-						for i in range(3):
-							if load[i] != 0:
-								force = True
+					for i in range(6):
+						if load[i] != 0:
+							force = True
 
 					if not force:
 						data["loads_v"].pop(str(id))
@@ -1265,35 +1278,23 @@ def set_load():
 				if edge.select:
 					id = edge.index
 
-					if calculation_type not in ['geometrical']:
-						load = [
-							phaenotyp.load_FX,
-							phaenotyp.load_FY,
-							phaenotyp.load_FZ,
-							phaenotyp.load_Fx,
-							phaenotyp.load_Fy,
-							phaenotyp.load_Fz
-							]
-					else:
-						load = [
-							phaenotyp.load_FX,
-							phaenotyp.load_FY,
-							phaenotyp.load_FZ
-							]
+					load = [
+						phaenotyp.load_FX,
+						phaenotyp.load_FY,
+						phaenotyp.load_FZ,
+						phaenotyp.load_Fx,
+						phaenotyp.load_Fy,
+						phaenotyp.load_Fz
+						]
 
 					data["loads_e"][str(id)] = load
 
 					# delete load if user is deleting the load
 					# (set all conditions to False and apply)
 					force = False
-					if calculation_type not in ['geometrical']:
-						for i in range(6):
-							if load[i] != 0:
-								force = True
-					else:
-						for i in range(3):
-							if load[i] != 0:
-								force = True
+					for i in range(6):
+						if load[i] != 0:
+							force = True
 
 					if not force:
 						data["loads_e"].pop(str(id))
@@ -1381,39 +1382,25 @@ def assimilate():
 
 	bpy.ops.object.mode_set(mode="OBJECT")
 
-	# get ids of supports
-	support_ids = []
-	for id, support in supports.items():
-		support_id = int(id)
-		support_ids.append(support_id)
-
+	support_ids = {int(key) for key in supports}
 	target = phaenotyp.assimilate_length
 	strength = phaenotyp.assimilate_strength * 0.01
-	iterations = phaenotyp.assimilate_iterations
-
-	# assimilate all edges
-	for i in range(iterations):
+	for _ in range(phaenotyp.assimilate_iterations):
 		for edge in edges:
-			v_0_id = edge.vertices[0]
-			v_1_id = edge.vertices[1]
+			a, b = edge.vertices
+			free = (a not in support_ids) + (b not in support_ids)
+			delta = vertices[b].co - vertices[a].co
+			length = delta.length
+			if not free or not length or length == target:
+				continue
+			# Preserve the step per free end, but stop exactly at the target.
+			step = min(strength, abs(length - target) / (free * length))
+			move = delta * (step if length > target else -step)
+			if a not in support_ids:
+				vertices[a].co += move
+			if b not in support_ids:
+				vertices[b].co -= move
 
-			v_0 = vertices[v_0_id].co
-			v_1 = vertices[v_1_id].co
-
-			dist_v = v_1 - v_0
-			dist = dist_v.length
-
-			if dist > target:
-				if v_0_id not in support_ids:
-					vertices[v_0_id].co = v_0 + dist_v*strength
-				if v_1_id not in support_ids:
-					vertices[v_1_id].co = v_1 - dist_v*strength
-
-			else:
-				if v_0_id not in support_ids:
-					vertices[v_0_id].co = v_0 - dist_v*strength
-				if v_1_id not in support_ids:
-					vertices[v_1_id].co = v_1 + dist_v*strength
 
 def actuator():
 	scene = bpy.context.scene
@@ -1600,34 +1587,17 @@ def wool_threads():
 	obj = data["structure"]
 	vertices = obj.data.vertices
 	edges = obj.data.edges
-	edge_keys = obj.data.edge_keys
-	members = data["members"]
-
 	bpy.ops.object.mode_set(mode="OBJECT")
+	support_ids = {int(key) for key in supports}
 
-	# get ids of supports
-	support_ids = []
-	for id, support in supports.items():
-		support_id = int(id)
-		support_ids.append(support_id)
-
-	# get list of distances at start
-	length = members[list(members)[0]]["length"].get("0")
-	if length:
-		# only create distances if not available
-		pass
-
-	else:
-		# create lengthes at first frame
-		# this is necessary because the wool is
-		# using the link length of the beginning
-		for id, member in members.items():
-			edge = edges[int(id)]
-			v_0 = vertices[edge.vertices[0]].co
-			v_1 = vertices[edge.vertices[1]].co
-			v = v_1 - v_0
-			dist = v.length
-			member["length"]["0"] = dist
+	# Rest lengths belong to the simulation in local space, not to the
+	# world-space length calculated for a particular result frame.
+	process = data["process"]
+	lengths = process.get("wool_lengths")
+	if lengths is None or len(lengths) != len(edges):
+		process["wool_lengths"] = [(vertices[a].co - vertices[b].co).length
+								   for a, b in obj.data.edge_keys]
+		lengths = process["wool_lengths"]
 
 	# parameters
 	gravity_strength = phaenotyp.gravity_strength * 0.01 # to make readable slider
@@ -1668,18 +1638,15 @@ def wool_threads():
 
 	for i in range(iterations):
 		# links
-		for id, key in enumerate(edge_keys):
-			# get current distance
-			v_0_id = key[0]
-			v_1_id = key[1]
-
+		for id, edge in enumerate(edges):
+			v_0_id, v_1_id = edge.vertices
 			v_0 = vertices[v_0_id].co
 			v_1 = vertices[v_1_id].co
 			v = v_1 - v_0
 			dist = v.length
 
 			# shrink and exapand
-			length = members[str(id)]["length"]["0"]
+			length = lengths[id]
 			strength = length - dist
 			if v_0_id not in support_ids:
 				# gravity
@@ -1810,6 +1777,8 @@ def store_co():
 	obj = data["structure"]
 	vertices = obj.data.vertices
 
+	if "wool_lengths" in data["process"]:
+		del data["process"]["wool_lengths"]
 	data["process"]["stored"] = {}
 	stored = data["process"]["stored"]
 
@@ -1835,6 +1804,8 @@ def restore_co():
 
 def calculate_single_frame():
 	scene = bpy.context.scene
+	if not basics.validate_run(scene):
+		return
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
 	members = scene["<Phaenotyp>"]["members"]
@@ -1861,6 +1832,8 @@ def calculate_single_frame():
 
 def calculate_animation():
 	scene = bpy.context.scene
+	if not basics.validate_run(scene):
+		return
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
 	members = scene["<Phaenotyp>"]["members"]
@@ -1874,12 +1847,17 @@ def calculate_animation():
 	# show wireframe to see progress
 	basics.view_wireframe()
 
-	# get start and end of frames
-	start = bpy.context.scene.frame_start
-	end = bpy.context.scene.frame_end + 1 # to render also last frame
+	# Invalidate the whole requested run before its first job. On stop, only
+	# frames finished in this run may be exported from the active range.
+	start = scene.frame_start
+	optimize = basics.optimization_enabled(scene)
+	if optimize and phaenotyp.animation_optimization_type == "gradient":
+		scene.frame_end = start + phaenotyp.optimization_amount
+	end = scene.frame_end + 1
+	for key in basics.completed_frames(data, start, end - 1):
+		data["done"][key] = False
 
-	# if optimizaiton
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if optimize:
 		# for each
 		if phaenotyp.animation_optimization_type == "each_frame":
 			# calculate frames
@@ -1911,9 +1889,6 @@ def calculate_animation():
 				# calculate frame again
 				calculation.calculate_frames(frame, frame+1)
 
-			bpy.context.scene.frame_start = start
-			bpy.context.scene.frame_end = phaenotyp.optimization_amount+1
-
 
 	# without optimization
 	else:
@@ -1930,15 +1905,13 @@ def calculate_animation():
 	bpy.ops.wm.phaenotyp_jobs()
 
 def optimize_members():
+	if not _require_structural_analysis():
+		return
 	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	opt_type = phaenotyp.optimization_pn
-	
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = scene["<Phaenotyp>"]["members"]
-	frame = bpy.context.scene.frame_current
+	if not basics.validate_run(scene):
+		return
+	opt_type = scene.phaenotyp.optimization_pn
+	frame = scene.frame_current
 	
 	text = "sectional performance " + str(opt_type)
 	basics.print_data(text)
@@ -1948,12 +1921,7 @@ def optimize_members():
 	basics.feas = {}
 
 	# calculate new section
-	if opt_type == "none": basics.jobs.append([calculation.optimize_members_rotation])
-	if opt_type == "pipes": basics.jobs.append([calculation.utilization_members_pipes])
-	if opt_type == "rect": basics.jobs.append([calculation.utilization_members_rect])
-	if opt_type == "profiles": basics.jobs.append([calculation.utilization_members_profiles])
-	if opt_type == "lsh": basics.jobs.append([calculation.utilization_members_large_steel_hollow])
-	if opt_type == "all": basics.jobs.append([calculation.utilization_members_all])
+	basics.jobs.append([calculation.optimize_member_sections, opt_type, frame])
 		
 	# calculate frame
 	calculation.calculate_frames(frame, frame+1)
@@ -1972,7 +1940,11 @@ def optimize_members():
 
 
 def quads_approximate_sectional():
+	if not _require_structural_analysis():
+		return
 	scene = bpy.context.scene
+	if not basics.validate_run(scene):
+		return
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
 	members = scene["<Phaenotyp>"]["members"]
@@ -1985,7 +1957,7 @@ def quads_approximate_sectional():
 	basics.feas = {}
 
 	# calculate new section
-	basics.jobs.append([calculation.quads_approximate_sectional])
+	basics.jobs.append([calculation.optimize_quad_thickness, "overstress", frame])
 
 	# calculate frame
 	calculation.calculate_frames(frame, frame+1)
@@ -2003,7 +1975,11 @@ def quads_approximate_sectional():
 	bpy.ops.wm.phaenotyp_jobs()
 
 def quads_utilization_sectional():
+	if not _require_structural_analysis():
+		return
 	scene = bpy.context.scene
+	if not basics.validate_run(scene):
+		return
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
 	members = scene["<Phaenotyp>"]["members"]
@@ -2016,7 +1992,7 @@ def quads_utilization_sectional():
 	basics.feas = {}
 
 	# calculate new section
-	basics.jobs.append([calculation.quads_utilization_sectional])
+	basics.jobs.append([calculation.optimize_quad_thickness, "utilization", frame])
 
 	# calculate frame
 	calculation.calculate_frames(frame, frame+1)
@@ -2034,10 +2010,14 @@ def quads_utilization_sectional():
 	bpy.ops.wm.phaenotyp_jobs()
 
 def topolgy_decimate():
+	if not _require_structural_analysis():
+		return
 	basics.print_data("Decimate topological performance")
 	calculation.decimate_topology()
 
 def topolgy_decimate_apply():
+	if not _require_structural_analysis():
+		return
 	basics.print_data("Applied topological performance")
 	calculation.decimate_topology_apply()
 	reset()
@@ -2067,6 +2047,9 @@ def gd_start():
 	gd.start()
 
 def bm_start():
+	if not bpy.data.filepath:
+		basics.popup(lines=["Save the Blender file first to set the output directory."])
+		return
 	basics.print_data("Start bayesian modeling over selected shape keys")
 
 	# show wireframe to see progress
@@ -2075,77 +2058,34 @@ def bm_start():
 	bm.start()
 	
 def get_boundaries():
-	basics.print_data("get boundaries")
-
+	if not _require_structural_analysis():
+		return
+	"""Find symmetric color limits over the completed frames in the timeline."""
 	scene = bpy.context.scene
-	data = scene["<Phaenotyp>"]
 	phaenotyp = scene.phaenotyp
-	calculation_type = phaenotyp.calculation_type
-	members = data["members"]
-	quads = data["quads"]
+	data = scene["<Phaenotyp>"]
+	frames = basics.completed_frames(data, scene.frame_start, scene.frame_end)
+	if not frames:
+		return
 
-	start = scene.frame_start
-	end = scene.frame_end
+	member_limit = geometry.MIN_COLOR_LIMIT
+	for member in data["members"].values():
+		results = member[phaenotyp.forces_pn]
+		for frame in frames:
+			values = results.get(frame)
+			if values is None:
+				continue
+			if phaenotyp.forces_pn == "utilization":
+				# The color map is centered on 100% utilization.
+				member_limit = max(member_limit, abs(values - 1))
+			else:
+				member_limit = max(member_limit, max(map(abs, values), default=0))
 
-	lowest = 0
-	highest = 0
-
-	# get forces of members
-	force_type = phaenotyp.forces_pn
-
-	for frame in range(start, end):
-		for id in members:
-			member = members[id]
-			results = member[force_type].get(str(frame))
-			if results:
-				# if utilization in viz
-				if force_type == "utilization":
-					if results > highest:
-						highest = results
-					if results < lowest:
-						lowest = results
-
-				# for more than one entrie
-				else:
-					for result in results:
-						if result > highest:
-							highest = result
-						if result < lowest:
-							lowest = result
-
-	max_diff = basics.return_max_diff_to_zero([lowest, highest])
-	if abs(max_diff) < 0.001:
-		max_diff = 0.001 # to avoid diff zero
-	phaenotyp.viz_boundaries_members = max_diff
-
-	# get forces of quads
-	lowest = 0
-	highest = 0
-
-	force_type = phaenotyp.forces_quads
-	for frame in range(start, end):
-		for id in quads:
-			quad = quads[id]
-			result_1 = quad[force_type + "_1"]
-			results = result_1.get(str(frame))
-			if results:
-				if results > highest:
-					highest = results
-				if results < lowest:
-					lowest = results
-
-				result_2 = quad[force_type + "_2"]
-				results = result_1.get(str(frame))
-
-				if results > highest:
-					highest = results
-				if results < lowest:
-					lowest = results
-
-	max_diff = basics.return_max_diff_to_zero([lowest, highest])
-	if abs(max_diff) < 0.001:
-		max_diff = 0.001 # to avoid diff zero
-	phaenotyp.viz_boundaries_quads = max_diff
+	if data["members"]:
+		phaenotyp.viz_boundaries_members = member_limit
+	if data["quads"]:
+		phaenotyp.viz_boundaries_quads = geometry.quad_color_limit(
+			data["quads"].values(), phaenotyp.forces_quads, frames)
 
 def get_boundary_diagram():
 	basics.print_data("get boundaries")
@@ -2153,10 +2093,11 @@ def get_boundary_diagram():
 	scene = bpy.context.scene
 	data = scene["<Phaenotyp>"]
 	phaenotyp = scene.phaenotyp
-	calculation_type = phaenotyp.calculation_type
 	individuals = data["individuals"]
 
 	fitness = phaenotyp.diagram_fitness
+	if not _require_fitness(data) or fitness not in individuals["0"]["fitness"]:
+		return
 
 	lowest = 0
 	highest = 0
@@ -2174,9 +2115,17 @@ def get_boundary_diagram():
 		max_diff = 0.001 # to avoid diff zero
 	phaenotyp.diagram_scale = 1 / max_diff
 
+def _require_fitness(data):
+	if basics.fitness_ready(data):
+		return True
+	basics.popup(lines=["Run the shape optimization before using fitness results."])
+	return False
+
 def ranking():
 	scene = bpy.context.scene
 	data = scene["<Phaenotyp>"]
+	if not _require_fitness(data):
+		return
 
 	basics.print_data("go to selected ranking")
 
@@ -2204,7 +2153,7 @@ def ranking():
 
 	frame_to_switch_to = int(ranked_indiviual[0])
 
-	bpy.context.scene.frame_current = frame_to_switch_to
+	scene.frame_set(frame_to_switch_to)
 
 def render_single_frame(id_entry):
 	scene = bpy.context.scene
@@ -2250,8 +2199,13 @@ def render_single_frame(id_entry):
 	basics.print_data(text)
 
 def render_animation():
+	if not bpy.data.filepath:
+		basics.popup(lines=["Save the Blender file first to set the output directory."])
+		return
 	scene = bpy.context.scene
 	data = scene["<Phaenotyp>"]
+	if not _require_fitness(data):
+		return
 
 	environment = data["environment"]
 	individuals = data["individuals"]
@@ -2294,6 +2248,8 @@ def render_animation():
 	bpy.ops.wm.phaenotyp_jobs()
 
 def text():
+	if not _require_structural_analysis():
+		return
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
@@ -2482,6 +2438,8 @@ def text():
 						data["texts"] = data_temp
 
 def selection():
+	if not _require_structural_analysis():
+		return
 	basics.print_data("Generate report at frame in html-format")
 
 	scene = bpy.context.scene
@@ -2617,7 +2575,14 @@ def selection():
 				# is this face a quad?
 				quad = quads.get(str(id))
 				if quad:
-					value = quad[key][str(frame)]
+					if key in basics.QUAD_SURFACE_FIELDS:
+						side = phaenotyp.selection_quad_side
+						if side == "both":
+							value = max(quad[key + "_1"][str(frame)], quad[key + "_2"][str(frame)], key=abs)
+						else:
+							value = quad[key + "_" + side][str(frame)]
+					else:
+						value = quad[key][str(frame)]
 
 					if compare == "Equal":
 						if value_min <= value <= value_max:
@@ -2640,9 +2605,11 @@ def selection():
 
 	# go into edit-mode and switch to wireframe
 	bpy.ops.object.mode_set(mode="EDIT")
-	bpy.context.space_data.shading.type = 'WIREFRAME'
+	basics.view_wireframe()
 
 def report_members():
+	if not _require_structural_analysis():
+		return
 	basics.print_data("Generate report at frame in html-format")
 
 	scene = bpy.context.scene
@@ -2662,25 +2629,17 @@ def report_members():
 
 	report.copy_sorttable(directory)
 
-	sorted_frames = basics.sorted_keys(members[list(members)[0]]["axial"])
-	start = sorted_frames[0] # first frame (if user is changing start frame)
-	end = sorted_frames[len(sorted_frames)-1]
-
-	report.report_members(directory, frame)
+	if not report.report_members(directory, frame):
+		return
 
 	# open file
 	file_to_open = directory + "/axial.html"
 	webbrowser.open(file_to_open)
 
 def report_frames():
+	if not _require_structural_analysis():
+		return
 	basics.print_data("Generate report overview in html-format")
-
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	frame = bpy.context.scene.frame_current
-
 
 	# create folder
 	filepath = bpy.data.filepath
@@ -2692,25 +2651,17 @@ def report_frames():
 
 	report.copy_sorttable(directory)
 
-	sorted_frames = basics.sorted_keys(members[list(members)[0]]["axial"])
-	start = sorted_frames[0] # first frame (if user is changing start frame)
-	end = sorted_frames[len(sorted_frames)-1]
-
-	report.report_frames(directory, start, end)
+	if not report.report_frames(directory):
+		return
 
 	# open file
 	file_to_open = directory + "/max_sigma.html"
 	webbrowser.open(file_to_open)
 
 def report_quads():
+	if not _require_structural_analysis():
+		return
 	basics.print_data("Generate report overview in html-format")
-
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	quads = data["quads"]
-	frame = bpy.context.scene.frame_current
-
 
 	# create folder
 	filepath = bpy.data.filepath
@@ -2722,11 +2673,8 @@ def report_quads():
 
 	report.copy_sorttable(directory)
 
-	sorted_frames = basics.sorted_keys(quads[list(quads)[0]]["membrane_xy"])
-	start = sorted_frames[0] # first frame (if user is changing start frame)
-	end = sorted_frames[len(sorted_frames)-1]
-
-	report.report_quads(directory, start, end)
+	if not report.report_quads(directory):
+		return
 
 	# open file
 	file_to_open = directory + "/membrane_xy.html"
@@ -2734,11 +2682,16 @@ def report_quads():
 
 
 def report_chromosomes():
+	if not bpy.data.filepath:
+		basics.popup(lines=["Save the Blender file first to set the output directory."])
+		return
 	basics.print_data("Generate report at frame in html-format")
 
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
+	if not _require_fitness(data):
+		return
 	members = data["members"]
 	frame = bpy.context.scene.frame_current
 
@@ -2752,18 +2705,24 @@ def report_chromosomes():
 	directory += "/Phaenotyp-chromosomes/"
 
 	report.copy_sorttable(directory)
-	report.report_chromosomes(directory)
+	if not report.report_chromosomes(directory):
+		return
 
 	# open file
 	file_to_open = directory + "/index.html"
 	webbrowser.open(file_to_open)
 
 def report_tree():
+	if not bpy.data.filepath:
+		basics.popup(lines=["Save the Blender file first to set the output directory."])
+		return
 	basics.print_data("Generate report at frame in html-format")
 
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
+	if not _require_fitness(data):
+		return
 	members = data["members"]
 	frame = bpy.context.scene.frame_current
 
@@ -2775,7 +2734,8 @@ def report_tree():
 
 	directory += "/Phaenotyp-tree/"
 
-	report.report_tree(directory)
+	if not report.report_tree(directory):
+		return
 
 	# open file
 	file_to_open = directory + "/index.html"
@@ -2784,12 +2744,9 @@ def report_tree():
 def precast():
 	basics.print_data("Precast result with recent shape-keys")
 
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	frame = bpy.context.scene.frame_current
-
+	data = bpy.context.scene["<Phaenotyp>"]
+	if not _require_fitness(data) or not data["structure"].data.shape_keys:
+		return
 	nn.start()
 
 def reset():

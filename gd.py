@@ -71,7 +71,7 @@ def calculate_basis():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(0, 1)
 	
@@ -128,7 +128,7 @@ def calculate_step_st(frame):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(frame, frame+1)
 	
@@ -168,27 +168,14 @@ def get_step_st(frame):
 	basics.fitness = fitness
 
 def create_variations(frame):
-	scene = bpy.context.scene
-	data = scene["<Phaenotyp>"]
-	obj = data["structure"]
-	shape_keys = obj.data.shape_keys.key_blocks
-	phaenotyp = scene.phaenotyp
+	"""Measure each partial derivative from the same point in [0, 1]."""
+	base = basics.chromosome_current
+	for key_id, value in enumerate(base):
+		variant = base.copy()
+		# Use a backward difference near the upper slider limit.
+		variant[key_id] += basics.delta if value + basics.delta <= 1 else -basics.delta
+		create_indivdual(variant, frame + key_id + 1)
 
-	# copy current chromosome
-	chromosome = basics.chromosome_current.copy()
-	
-	# delta
-	delta = basics.delta
-	
-	for key_id in range(len(shape_keys)-1):
-		# update frame
-		frame += 1
-
-		# update chromosome
-		chromosome[key_id] += delta
-		
-		# create individual
-		create_indivdual(chromosome, frame)
 
 def make_step_mp(frames):
 	start, end = frames
@@ -196,7 +183,7 @@ def make_step_mp(frames):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(start, end)
 		
@@ -231,7 +218,6 @@ def get_next_step(frames):
 	slope = basics.slope
 	chromosome_current = basics.chromosome_current
 	
-	delta = basics.delta
 	learning_rate = basics.learning_rate
 	iteration = basics.iteration
 	max_iteration = basics.max_iteration
@@ -249,7 +235,11 @@ def get_next_step(frames):
 		
 		# calculate slope
 		# (in new loop with multiprocessing)
-		slope[key_id] = (fitness - fitness_old) / delta
+		step = gd["chromosome"][key_id] - chromosome_current[key_id]
+		slope[key_id] = (fitness - fitness_old) / step
+
+	# Apply the complete gradient in one step after all probes were measured.
+	for key_id in range(len(chromosome_current)):
 		text = "Slope of key " + str(key_id) + " = " + str(round(slope[key_id], 3))
 		basics.print_data(text)
 
@@ -282,13 +272,11 @@ def get_next_step(frames):
 		text = "Goal reached"
 		basics.print_data(text)
 		
-		# delete jobs
-		basics.jobs = []
-		
-		# and append finish
-		basics.jobs.append([finish])
-		
-		bpy.context.scene.frame_end = frame
+		# End on the combined update, not on the last derivative probe.
+		basics.jobs = [[make_step_st, end]]
+		calculate_step_st(end)
+		basics.jobs.extend([[get_step_st, end], [finish]])
+		bpy.context.scene.frame_end = end
 
 def finish():
 	# update view
@@ -307,9 +295,9 @@ def start():
 	shape_keys = obj.data.shape_keys.key_blocks
 	phaenotyp = scene.phaenotyp
 
-	environment = data["environment"]
-	individuals = data["individuals"]
 
+	if not calculation.start_shape_optimization(data):
+		return
 	# get data from gui
 	delta = phaenotyp.gd_delta
 	learning_rate = phaenotyp.gd_learning_rate

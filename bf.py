@@ -60,7 +60,7 @@ def calculate_basis():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(0, 1)
 	
@@ -132,7 +132,7 @@ def calculate_others():
 	end = len(basics.chromosomes)+1
 	
 	# if optimizaiton
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(start, end)
 	
@@ -170,9 +170,9 @@ def start():
 
 	basics.print_data("Start bruteforce over selected shape keys")
 
+	if not calculation.start_shape_optimization(data):
+		return
 	data["environment"]["genes"] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-	data["individuals"] = {}
-	individuals = data["individuals"]
 
 	# create temp dictionaries
 	basics.models = {}

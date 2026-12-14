@@ -100,11 +100,12 @@ def start():
 	scene = bpy.context.scene
 	data = scene["<Phaenotyp>"]
 	obj = data["structure"]
+	individuals = data["individuals"]
+	if not basics.fitness_ready(data, for_prediction=True):
+		basics.popup(lines=["Run the shape optimization with the current shape keys before predicting."])
+		return
 	shape_keys = obj.data.shape_keys.key_blocks
 	phaenotyp = scene.phaenotyp
-
-	environment = data["environment"]
-	individuals = data["individuals"]
 	
 	# create / recreate results
 	data["results"] = {}
@@ -129,13 +130,12 @@ def start():
 			targets = []
 			# get scale of target for normalization
 			scale = highest_fitness(individuals, fitness_function)
-			if scale !=0:
-				for frame, individual in individuals.items():
-					chromosome = individual["chromosome"]
-					chromosomes.append(chromosome)
-					
-					target = individual["fitness"][fitness_function]
-					targets.append(target/scale)
+			if scale == 0:
+				results[fitness_function] = 0.0
+				continue
+			for individual in individuals.values():
+				chromosomes.append(individual["chromosome"])
+				targets.append(individual["fitness"][fitness_function] / scale)
 
 			input_vectors = np.array(chromosomes)
 			targets = np.array(targets)

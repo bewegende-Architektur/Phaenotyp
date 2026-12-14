@@ -1,5 +1,5 @@
 import bpy
-from . import basics
+from . import basics, geometry
 import shutil
 import os.path
 from mathutils import Color, Vector
@@ -325,145 +325,74 @@ def create_matrix(col, row):
 
 	return matrix
 
-def fill_matrix_members(matrix, result_type, frame, length):
+def _write_results(file, elements, matrix, utilization=False, limit=None):
+	"""Use the active viewport limit where applicable, otherwise scale the page."""
+	scale = bpy.context.scene.phaenotyp.viz_scale / 100
+	center = 1.0 if utilization else 0.0
+	if limit is None:
+		limit = max(abs(value - center) for row in matrix for value, _ in row)
+	for element_id, row in zip(elements, matrix):
+		file.write('<tr class="item">')
+		file.write(f'<td height="20" width="20" align="left">{str(element_id).zfill(3)}</td>\n')
+		for value, overstress in row:
+			r, g, b, _ = geometry.rainbow(value - center, overstress, limit, scale)
+			color = rgb_to_hex(tuple(int(channel * 255) for channel in (r, g, b)))
+			ink = "white" if .299*r + .587*g + .114*b < .5 else "black"
+			file.write(f'<td height="20" width="20" align="right" bgcolor="#{color}" '
+					   f'style="color:{ink}">{value:10.3f}</td>\n')
+		file.write("</tr>\n")
+
+def _write_frame_reports(directory, kind, force_types, start, end):
+	"""Use the same complete, possibly non-contiguous frames on every page."""
 	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
-	members = data["members"]
+	elements = data["members" if kind == "frames" else "quads"]
+	if start is None:
+		start = scene.frame_start
+	if end is None:
+		end = scene.frame_end
+	frames = {k for k in basics.completed_frames(data, start, end) if not data["frames"][k].get("geometrical")}
+	for element in elements.values():
+		for field in (*force_types, "overstress"):
+			frames.intersection_update(element.get(field, {}).keys())
+		if not frames:
+			break
+	if not elements or not frames:
+		basics.popup(lines=["No complete frames available. Run the calculation before exporting."])
+		return False
 
-	highest = 0
-	lowest = 0
-	for member_id, member in members.items():
-		forces = member[result_type][str(frame)]
+	frames = sorted(frames, key=int)
+	p = scene.phaenotyp
+	limits = {}
+	if kind == "frames":
+		limits[p.forces_pn] = p.viz_boundaries_members
+	else:
+		# A limit belongs to one quantity, never to unrelated units such as
+		# thickness or mass. Both pages for a stress component share it.
+		for item in p.bl_rna.properties["forces_quads"].enum_items:
+			field = item.identifier
+			limit = (p.viz_boundaries_quads if field == p.forces_quads else
+					 geometry.quad_color_limit(elements.values(), field, frames))
+			limits[field + "_1"] = limits[field + "_2"] = limit
+	for field, (length, unit) in force_types.items():
+		matrix = []
+		for element in elements.values():
+			row = []
+			for frame in frames:
+				value = element[field][frame]
+				if length > 1:
+					value = basics.return_max_diff_to_zero(list(value))
+				row.append((value, element["overstress"][frame]))
+			matrix.append(row)
 
-		if length > 1:
-			for pos_id, force in enumerate(forces):
-				# force, overstress and utilization
-				overstress = member["overstress"][str(frame)]
-				utilization = False # utilization is always one value
-				
-				index_in_list = list(members).index(member_id)
-				matrix[index_in_list][int(pos_id)] = [force, overstress, utilization]
+		with open(os.path.join(directory, field + ".html"), "w", encoding="utf-8") as file:
+			append_head(file, kind, field, unit)
+			append_headlines(file, map(int, frames), 3)
+			_write_results(file, elements, matrix, field == "utilization", limits.get(field))
+			append_end(file)
+	return True
 
-				# find highest
-				if force > highest:
-					highest = force
-
-				# find highest
-				if force < lowest:
-					lowest = force
-
-		else:
-			force = forces # only one
-			# force, overstress and utilization
-			overstress = member["overstress"][str(frame)]
-			if result_type == "utilization":
-				utilization = True
-			else:
-				utilization = False
-			matrix[int(list(members)[member_id])] = [force, overstress, utilization]
-
-			# find highest
-			if force > highest:
-				highest = force
-
-			# find highest
-			if force < lowest:
-				lowest = force
-
-	return matrix, highest, lowest
-
-def fill_matrix_frames(matrix, result_type, length):
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-
-	highest = 0
-	lowest = 0
-	for member_id, member in members.items():
-		# get sorted frames
-		sorted_frames = basics.sorted_keys(member[result_type])
-
-		# matrix_frame is the index of the matrix
-		# the matrix starts with 0
-		# the frame_id of the member can start anywhere
-		# if the user is changing the start of the animation
-		for matrix_frame, frame_id in enumerate(sorted_frames):
-			force = member[result_type][str(frame_id)]
-			if length > 1:
-				force_list = []
-				for force_pos in force:
-					force_list.append(force_pos)
-
-				force = basics.return_max_diff_to_zero(force_list)
-
-			# force, overstress and utilization
-			overstress = member["overstress"][str(frame_id)]
-			if result_type == "utilization":
-				utilization = True
-			else:
-				utilization = False
-			
-			index_in_list = list(members).index(member_id)
-			matrix[index_in_list][int(matrix_frame)] = [force, overstress, utilization]
-
-			# find highest
-			if force > highest:
-				highest = force
-
-			# find highest
-			if force < lowest:
-				lowest = force
-
-	return matrix, highest, lowest
-
-def fill_matrix_quads(matrix, result_type, length):
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	quads = data["quads"]
-
-	highest = 0
-	lowest = 0
-	for quad_id, quad in quads.items():
-		# get sorted frames
-		sorted_frames = basics.sorted_keys(quad[result_type])
-
-		# matrix_frame is the index of the matrix
-		# the matrix starts with 0
-		# the frame_id of the member can start anywhere
-		# if the user is changing the start of the animation
-		for matrix_quad, frame_id in enumerate(sorted_frames):
-			force = quad[result_type][str(frame_id)]
-			if length > 1:
-				force_list = []
-				for force_pos in force:
-					force_list.append(force_pos)
-
-				force = basics.return_max_diff_to_zero(force_list)
-
-			# force, overstress and utilization
-			overstress = quad["overstress"][str(frame_id)]
-			if result_type == "utilization":
-				utilization = True
-			else:
-				utilization = False
-			
-			index_in_list = list(quads).index(quad_id)
-			matrix[index_in_list][int(matrix_quad)] = [force, overstress, utilization]
-
-			# find highest
-			if force > highest:
-				highest = force
-
-			# find highest
-			if force < lowest:
-				lowest = force
-
-	return matrix, highest, lowest
-
-def fill_matrix_chromosomes(matrix, len_chromosome):
+def fill_matrix_chromosomes(matrix, len_chromosome, fitness_types):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
@@ -490,18 +419,6 @@ def fill_matrix_chromosomes(matrix, len_chromosome):
 
 	weakest = 0
 	best = 0
-
-	# append fitness
-	fitness_types = ["volume", "area", "weight", "rise", "span", "cantilever"]
-
-	if phaenotyp.calculation_type != "geometrical":
-		fitness_types.append("deflection_members")
-		fitness_types.append("deflection_quads")
-		fitness_types.append("average_sigma_members")
-		fitness_types.append("average_sigmav_quads")
-		fitness_types.append("average_strain_energy")
-
-	fitness_types.append("weighted")
 
 	for fitness_id, fitness_type in enumerate(fitness_types):
 		for name, individual in individuals.items():
@@ -843,222 +760,6 @@ def append_headlines(file, names, fill):
 
 	file.write('</tr>')
 
-def append_matrix_members(file, matrix, frame, highest, lowest, length):
-	scene = bpy.context.scene
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	
-	for id_in_list, member_entry in enumerate(matrix):
-		# start row
-		file.write('<tr class="item">')
-
-		# print member name
-		member_id = list(members)[id_in_list]
-		text = '<td height="20" width="20" align="left">' + str(member_id).zfill(3) + '</td>\n'
-		file.write(text)
-
-		# at all positions of member
-		if length > 1:
-			for entry in member_entry:
-				force, overstress, utilization = entry
-				value = force
-				"""
-				# red or blue?
-				if value > 0:
-					h = 0
-				else:
-					h = 0.666
-
-				# saturation
-				max_diff = basics.return_max_diff_to_zero([lowest, highest])
-				s = abs(basics.avoid_div_zero(1, max_diff) * value)
-
-				# define v
-				if overstress:
-					# like in update_post put not so strong
-					# to make it readable in html
-					v = 0.75
-				else:
-					v = 1.0
-				"""
-				max_diff = basics.return_max_diff_to_zero([lowest, highest])
-				if max_diff != 0:
-					h = 0.333/max_diff*force + 0.333
-				else:
-					h = 0 # white
-				
-				s = 1
-
-				if overstress == True:
-					v = 0.75
-				else:
-					v = 1.0
-
-				c.hsv = h,s,v
-				r = int(c.r*255)
-				g = int(c.g*255)
-				b = int(c.b*255)
-				color = rgb_to_hex((r,g,b))
-
-				text = '<td height="20" width="20" align="right" bgcolor=' + color + '>' + "{:10.3f}".format(force) + '</td>\n'
-				file.write(text)
-
-		else:
-			force, overstress, utilization = member_entry
-			# -1 to show utilization in blue and red
-			# utilization is always one
-			if utilization:
-				value = force -1
-			else:
-				value = force
-			"""
-			# red or blue?
-			if value > 0:
-				h = 0
-			else:
-				h = 0.666
-
-			# saturation
-			max_diff = basics.return_max_diff_to_zero([lowest, highest])
-			s = abs(basics.avoid_div_zero(1, max_diff) * value)
-
-			# define v
-			if overstress:
-				# like in update_post put not so strong
-				# to make it readable in html
-				v = 0.75
-			else:
-				v = 1.0
-			"""
-			
-			max_diff = basics.return_max_diff_to_zero([lowest, highest])
-			if max_diff != 0:
-				h = 0.333/max_diff*force + 0.333
-			else:
-				h = 0 # white
-			
-			s = 1
-
-			if overstress == True:
-				v = 0.25
-			else:
-				v = 1.0
-			
-			c.hsv = h,s,v
-			r = int(c.r*255)
-			g = int(c.g*255)
-			b = int(c.b*255)
-			color = rgb_to_hex((r,g,b))
-			text = '<td height="20" width="20" align="right" bgcolor=' + color + '>' + "{:10.3f}".format(force) + '</td>\n'
-			file.write(text)
-
-		# end row
-		file.write("</tr>\n")
-
-def append_matrix_frames(file, matrix, highest, lowest, length):
-	scene = bpy.context.scene
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-	
-	for id_in_list, member_entry in enumerate(matrix):
-		# start row
-		file.write('<tr class="item">')
-
-		# print member name
-		member_id = list(members)[id_in_list]
-		text = '<td height="20" width="20" align="left">' + str(member_id).zfill(3) + '</td>\n'
-		file.write(text)
-
-		for entry in member_entry:
-			force, overstress, utilization = entry
-
-			if utilization:
-				value = force-1
-
-			else:
-				value = force
-			
-			max_diff = basics.return_max_diff_to_zero([lowest, highest])
-			if max_diff != 0:
-				h = 0.333/max_diff*force + 0.333
-			else:
-				h = 0 # white
-
-			s = 1
-			if overstress == True:
-				v = 0.75
-			else:
-				v = 1.0
-
-			c.hsv = h,s,v
-			r = int(c.r*255)
-			g = int(c.g*255)
-			b = int(c.b*255)
-			color = rgb_to_hex((r,g,b))
-
-			c.hsv = h,s,v
-			r = int(c.r*255)
-			g = int(c.g*255)
-			b = int(c.b*255)
-			color = rgb_to_hex((r,g,b))
-			text = '<td height="20" width="20" align="right" bgcolor=' + color + '>' + "{:10.3f}".format(force) + '</td>\n'
-			file.write(text)
-
-		# end row
-		file.write("</tr>\n")
-
-def append_matrix_quads(file, matrix, highest, lowest, length):
-	scene = bpy.context.scene
-	data = scene["<Phaenotyp>"]
-	quads = data["quads"]
-	
-	for id_in_list, quad_entry in enumerate(matrix):
-		# start row
-		file.write('<tr class="item">')
-
-		# print member name
-		quad_id = list(quads)[id_in_list]
-		text = '<td height="20" width="20" align="left">' + str(quad_id).zfill(3) + '</td>\n'
-		file.write(text)
-
-		for entry in quad_entry:
-			force, overstress, utilization = entry
-
-			if utilization:
-				value = force-1
-
-			else:
-				value = force
-			
-			max_diff = basics.return_max_diff_to_zero([lowest, highest])
-			if max_diff != 0:
-				h = 0.333/max_diff*force + 0.333
-			else:
-				h = 0 # white
-
-			s = 1
-			if overstress == True:
-				v = 0.75
-			else:
-				v = 1.0
-
-			c.hsv = h,s,v
-			r = int(c.r*255)
-			g = int(c.g*255)
-			b = int(c.b*255)
-			color = rgb_to_hex((r,g,b))
-
-			c.hsv = h,s,v
-			r = int(c.r*255)
-			g = int(c.g*255)
-			b = int(c.b*255)
-			color = rgb_to_hex((r,g,b))
-			text = '<td height="20" width="20" align="right" bgcolor=' + color + '>' + "{:10.3f}".format(force) + '</td>\n'
-			file.write(text)
-
-		# end row
-		file.write("</tr>\n")
-
 def append_matrix_chromosomes(file, matrix, highest, lowest, weakest, best, len_fitness_functions):
 	for name, individual_entry in enumerate(matrix):
 		# start row
@@ -1117,44 +818,22 @@ def report_members(directory, frame):
 	force_types["moment_energy"] = [10, "kNcm"]
 	force_types["strain_energy"] = [10, "kNcm"]
 
-	for force_type, entries in force_types.items():
-		length = entries[0]
-		unit = entries[1]
-		
-		# create file
-		filename = directory + str(force_type) + ".html"
-		file = open(filename, 'w')
-		len_members = (len(members))
-		frames_len = len(members[list(members)[0]][force_type]) # len of entries from first existing member
+	key = str(frame)
+	if not members or not basics.frame_done(data, key) or data["frames"][key].get("geometrical"):
+		basics.popup(lines=["Calculate this frame before exporting."])
+		return False
+	for field, (length, unit) in force_types.items():
+		matrix = [[(value, m["overstress"][key]) for value in m[field][key]]
+				  for m in members.values()]
+		with open(os.path.join(directory, field + ".html"), "w", encoding="utf-8") as file:
+			append_head(file, "members", field, unit)
+			append_headlines(file, range(length), 3)
+			limit = phaenotyp.viz_boundaries_members if field == phaenotyp.forces_pn else None
+			_write_results(file, members, matrix, limit=limit)
+			append_end(file)
+	return True
 
-		# create matrix with length of col and row
-		result_matrix = create_matrix(length, len_members)
-
-		# fill matrix with, result_matrix, forcetype, length and absolute
-		result_matrix, highest, lowest = fill_matrix_members(result_matrix, force_type, frame, length)
-
-		# append start
-		append_head(file, "members", force_type, unit)
-
-		# create headlines
-		if length > 1:
-			names = list(range(0,length)) # positions
-			append_headlines(file, names, 3)
-
-		else:
-			append_headlines(file, ["max"], False)
-
-		# append matrix with or without length
-		append_matrix_members(file, result_matrix, frame, highest, lowest, length)
-
-		append_end(file)
-
-def report_frames(directory, start, end):
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	members = data["members"]
-
+def report_frames(directory, start=None, end=None):
 	force_types = {}
 
 	force_types["max_sigma"] = [1, "kN/cm²"]
@@ -1169,41 +848,11 @@ def report_frames(directory, start, end):
 	force_types["acceptable_sigma_buckling"] = [1, "kN/cm²"]
 
 	force_types["weight"] = [1, "kg"]
-	force_types["length"] = [1, "cm"]
+	force_types["length"] = [1, "m"]
 
-	for force_type, entries in force_types.items():
-		length = entries[0]
-		unit = entries[1]
-		
-		# create file
-		filename = directory + str(force_type) + ".html"
-		file = open(filename, 'w')
-		len_members = (len(members))
-		frames_len = len(members[list(members)[0]][force_type]) # Was wenn start wo anders?
+	return _write_frame_reports(directory, "frames", force_types, start, end)
 
-		# create matrix with length of col and row
-		result_matrix = create_matrix(frames_len, len_members)
-
-		# fill matrix with, result_matrix, forcetype, length and absolute
-		result_matrix, highest, lowest = fill_matrix_frames(result_matrix, force_type, length)
-
-		# append start
-		append_head(file, "frames", force_type, unit)
-
-		names = list(range(start, end+1))
-		append_headlines(file, names, 3)
-
-		# append matrix with or without
-		append_matrix_frames(file, result_matrix, highest, lowest, length)
-
-		append_end(file)
-
-def report_quads(directory, start, end):
-	scene = bpy.context.scene
-	phaenotyp = scene.phaenotyp
-	data = scene["<Phaenotyp>"]
-	quads = data["quads"]
-
+def report_quads(directory, start=None, end=None):
 	force_types = {}
 
 	force_types["membrane_xy"] = [1, None]
@@ -1250,38 +899,16 @@ def report_quads(directory, start, end):
 	#force_types["normal_energy"] = [1, "kNcm"]
 	#force_types["moment_energy"] = [1, "kNcm"]
 
-	for force_type, entries in force_types.items():
-		length = entries[0]
-		unit = entries[1]
-		
-		# create file
-		filename = directory + str(force_type) + ".html"
-		file = open(filename, 'w')
-		len_quads = (len(quads))
-		frames_len = len(quads[list(quads)[0]][force_type]) # Was wenn start wo anders?
-
-		# create matrix with length of col and row
-		result_matrix = create_matrix(frames_len, len_quads)
-
-		# fill matrix with, result_matrix, forcetype, length and absolute
-		result_matrix, highest, lowest = fill_matrix_quads(result_matrix, force_type, length)
-
-		# append start
-		append_head(file, "quads", force_type, unit)
-
-		names = list(range(start, end+1))
-		append_headlines(file, names, 3)
-
-		# append matrix with or without
-		append_matrix_quads(file, result_matrix, highest, lowest, length)
-
-		append_end(file)
-
+	return _write_frame_reports(directory, "quads", force_types, start, end)
 
 def report_chromosomes(directory):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
+	if not basics.chromosomes_match(data):
+		basics.popup(lines=["Shape keys no longer match the saved chromosomes.",
+							"Run the shape optimization again before exporting."])
+		return False
 	obj = data["structure"]
 	shape_keys = obj.data.shape_keys.key_blocks
 	members = data["members"]
@@ -1293,18 +920,16 @@ def report_chromosomes(directory):
 	len_chromosome = len(shape_keys)-1 # without basic
 	len_individuals = len(individuals)
 
-	# len_fitness_functions
-	if phaenotyp.calculation_type != "geometrical":
-		len_fitness_functions = 12
-	else:
-		len_fitness_functions = 8
+	# Use the actual basis metrics. Geometrical runs have no FEA fields.
+	fitness_types = list(individuals["0"]["fitness"])
+	len_fitness_functions = len(fitness_types)
 
 	# create matrix with length of col and row
 	# len = genes + amount of fitness
 	result_matrix = create_matrix(len_chromosome+len_fitness_functions, len_individuals)
 
 	# fill matrix with, result_matrix, forcetype, length and absolute
-	result_matrix, highest, lowest, weakest, best = fill_matrix_chromosomes(result_matrix, len_chromosome)
+	result_matrix, highest, lowest, weakest, best = fill_matrix_chromosomes(result_matrix, len_chromosome, fitness_types)
 
 	# append start
 	append_head(file, "chromosomes", "", False)
@@ -1312,21 +937,7 @@ def report_chromosomes(directory):
 	# genes
 	names = list(range(len_chromosome))
 
-	# plus fitness
-	names.append("volume") # m³
-	names.append("area") # m²
-	names.append("weight") # kg
-	names.append("rise") # m
-	names.append("span") # m
-	names.append("cantilever") # m
-
-	if phaenotyp.calculation_type != "geometrical":
-		names.append("deflection_members")
-		names.append("deflection_quads")
-		names.append("average_sigma_members")
-		names.append("average_sigmav_quads")
-		names.append("average_strain_energy")
-	names.append("weighted")
+	names.extend(fitness_types)
 
 	append_headlines(file, names, 3)
 
@@ -1334,11 +945,17 @@ def report_chromosomes(directory):
 	append_matrix_chromosomes(file, result_matrix, highest, lowest, weakest, best, len_fitness_functions)
 
 	append_end(file)
+	return True
 
 def report_tree(directory):
+	svg_individuals.instances.clear()
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 	data = scene["<Phaenotyp>"]
+	if not basics.chromosomes_match(data):
+		basics.popup(lines=["Shape keys no longer match the saved chromosomes.",
+							"Run the shape optimization again before exporting."])
+		return False
 	obj = data["structure"]
 	shape_keys = obj.data.shape_keys.key_blocks
 	members = data["members"]
@@ -1371,3 +988,4 @@ def report_tree(directory):
 	svg_individuals.loop_bgs(file)
 	svg_individuals.loop_vgs(file)
 	svg_individuals.end(file)
+	return True

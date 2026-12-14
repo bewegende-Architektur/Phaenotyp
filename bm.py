@@ -75,7 +75,7 @@ def calculate_basis():
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(0, 1)
 
@@ -132,7 +132,7 @@ def calculate_step_st(frame):
 	scene = bpy.context.scene
 	phaenotyp = scene.phaenotyp
 
-	if phaenotyp.optimization_pn != "none" or phaenotyp.optimization_quads != "none":
+	if basics.optimization_enabled(scene):
 		# calculate frames
 		calculation.calculate_frames(frame, frame+1)
 
@@ -961,8 +961,6 @@ def start():
 	shape_keys = obj.data.shape_keys.key_blocks
 	phaenotyp = scene.phaenotyp
 
-	environment = data["environment"]
-	individuals = data["individuals"]
 	
 	basics.check_external_libs()
 	if not basics.external_libs_loaded:
@@ -990,6 +988,8 @@ def start():
 	    random_state=1,
 	)
 
+	if not calculation.start_shape_optimization(data):
+		return
 	# erster Frame
 	frame = 0
 	basics.models = {}

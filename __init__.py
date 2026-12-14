@@ -41,18 +41,16 @@ class phaenotyp_jobs(bpy.types.Operator):
 				# get job and arguments
 				entry = jobs[0]
 				
-				# if argument
-				if len(entry) == 2:
-					job = entry[0]
-					arg = entry[1]
-					# run job with argument
-					job(arg)
-				
-				else:
-					# without
-					job = entry[0]
-					job()
-				
+				try:
+					entry[0](*entry[1:])
+				except Exception as exc:
+					basics.log_exception("Calculation job failed")
+					basics.jobs.clear()
+					basics.is_running_jobs = False
+					self.cancel(context)
+					basics.popup(lines=["Calculation stopped.", str(exc)])
+					return {'CANCELLED'}
+
 				# A failed job can clear the queue itself.
 				if not jobs or jobs[0] is not entry:
 					basics.is_running_jobs = False
@@ -78,8 +76,10 @@ class phaenotyp_jobs(bpy.types.Operator):
 				if progress.http.active == False:
 					basics.is_running_jobs = False
 				
-				geometry.update_geometry_post()
-				self.cancel(context)
+				try:
+					geometry.update_geometry_post()
+				finally:
+					self.cancel(context)
 				
 				return {'CANCELLED'}
 
@@ -100,8 +100,13 @@ class phaenotyp_jobs(bpy.types.Operator):
 		return {'RUNNING_MODAL'}
 
 	def cancel(self, context):
+		# The scene holds the integrated results. Drop references to the
+		# last batch of cyclic solver objects on completion and cancellation.
+		basics.models = {}
+		basics.feas = {}
 		wm = context.window_manager
 		wm.event_timer_remove(self._timer)
+		calculation.restore_previous_search()
 
 # timer to run webinterface
 class phaenotyp_webinterface(bpy.types.Operator):
@@ -145,6 +150,19 @@ def phaenotyp_terminal(self, context):
 		blf.draw(0, text)
 		
 # variables
+def calculation_type_changed(self, context):
+	data = self.id_data.get("<Phaenotyp>")
+	if not data or "panel_state" not in data:
+		return
+	state = data["panel_state"]
+	# Keep assignments, but require a deliberate choice of restraints for FEA.
+	state["supports_pending"] = self.calculation_type not in ("-", "geometrical") and bool(data["supports"])
+	for field in ("calculation_type", "supports", "members", "quads", "file"):
+		state[field] = False
+	for field in ("supports", "members", "quads", "loads"):
+		data["panel_grayed"][field] = False
+
+
 class phaenotyp_properties(PropertyGroup):
 	'''
 	Is holding all variables for the panel.
@@ -265,12 +283,14 @@ class phaenotyp_properties(PropertyGroup):
 		calculation_type: EnumProperty(
 			name = "calculation_type",
 			description = "Calculation types",
+			update = calculation_type_changed,
+			# Preserve stored solver numbers. Geometrical historically used value 1.
 			items = [
-				("-", "-", ""),
-				("geometrical", "Geometrical", ""),
-				("first_order", "First order (choose this if unsure)", ""),
-				("first_order_linear", "First order linear", ""),
-				("second_order", "Second order", ""),
+				("-", "-", "", 0),
+				("geometrical", "Geometrical", "Measure and optimize geometry without structural analysis", 1),
+				("first_order", "First order (choose this if unsure)", "", 2),
+				("first_order_linear", "First order linear", "Full members only", 3),
+				("second_order", "Second order", "", 4),
 			],
 			default = "-",
 			)
@@ -311,23 +331,23 @@ class phaenotyp_properties(PropertyGroup):
 			name = "height",
 			description = "Height or diameter of the profile in cm",
 			default = 10.0,
-			min = 0.1,
-			max = 100.0
+			min = material.MIN_SECTION_SIZE,
+			max = material.MAX_SECTION_SIZE
 			)
 
 		width: FloatProperty(
 			name = "width",
 			description = "Width of profile in cm",
 			default = 6.0,
-			min = 0.1,
-			max = 100.0
+			min = material.MIN_SECTION_SIZE,
+			max = material.MAX_SECTION_SIZE
 			)
 		
 		wall_thickness: FloatProperty(
 			name = "wall_thickness",
 			description = "Wallthickness of the profile",
 			default = 1.0,
-			min = 0.1,
+			min = material.MIN_SECTION_SIZE,
 			max = 50.0
 			)
 
@@ -336,8 +356,8 @@ class phaenotyp_properties(PropertyGroup):
 			description = "Orientation of Member",
 			items = [
 					("z_up", "Z-up", ""),
-					("normal", "Normal", ""),
-					("optimize", "Optimize", "")
+					("normal", "Normal", "Align section height with the surface normal, falling back to Z-up on loose edges"),
+					("optimize", "Optimize", "Optimize rotation for this member independently of the selected sizing method")
 				   ]
 			)
 		
@@ -463,7 +483,7 @@ class phaenotyp_properties(PropertyGroup):
 			name = "acceptable_sigmav kN/cm²",
 			description = "Acceptable sigmav",
 			default = 10.5,
-			min = 23.5,
+			min = 0.01,
 			max = 30.0
 			)
 
@@ -478,8 +498,8 @@ class phaenotyp_properties(PropertyGroup):
 			name = "thickness",
 			description = "Thickness in cm",
 			default = 25.0,
-			min = 0.01,
-			max = 100.0
+			min = material.MIN_QUAD_THICKNESS,
+			max = material.MAX_QUAD_THICKNESS
 			)
 
 		material_quads: EnumProperty(
@@ -566,7 +586,7 @@ class phaenotyp_properties(PropertyGroup):
 
 		load_MX: FloatProperty(
 			name = "load_MX",
-			description = "Moment in x-Direction in kN",
+			description = "Moment in x-Direction in kN·cm",
 			default = 0.0,
 			min = -1000,
 			max = 1000.0
@@ -574,7 +594,7 @@ class phaenotyp_properties(PropertyGroup):
 
 		load_MY: FloatProperty(
 			name = "load_MY",
-			description = "Moment in y-Direction in kN",
+			description = "Moment in y-Direction in kN·cm",
 			default = 0.0,
 			min = -1000,
 			max = 1000.0
@@ -582,7 +602,7 @@ class phaenotyp_properties(PropertyGroup):
 
 		load_MZ: FloatProperty(
 			name = "load_MZ",
-			description = "Moment in z-Direction in kN",
+			description = "Moment in z-Direction in kN·cm",
 			default = 0.0,
 			min = -1000,
 			max = 1000.0
@@ -614,7 +634,7 @@ class phaenotyp_properties(PropertyGroup):
 		
 		load_normal: FloatProperty(
 			name = "load_normal",
-			description = "Load in normal-Direction in kN",
+			description = "Pressure along the face normal in kN/m²",
 			default = 0.0,
 			min = -1000,
 			max = 1000.0
@@ -622,7 +642,7 @@ class phaenotyp_properties(PropertyGroup):
 
 		load_projected: FloatProperty(
 			name = "load_projected",
-			description = "Load projected on floor in kN",
+			description = "Vertical load per projected area in kN/m²",
 			default = 0.0,
 			min = -1000,
 			max = 1000.0
@@ -630,7 +650,7 @@ class phaenotyp_properties(PropertyGroup):
 
 		load_area_z: FloatProperty(
 			name = "load_area_z",
-			description = "Load of full area in z-direction",
+			description = "Vertical load per surface area in kN/m²",
 			default = 0.0,
 			min = -1000,
 			max = 1000.0
@@ -960,6 +980,13 @@ class phaenotyp_properties(PropertyGroup):
 			default = False
 		)
 
+		fitness_length: FloatProperty(
+			name = "Length",
+			description = "Total assigned member length or total edge length if no members are assigned",
+			default = 0.0, min = 0.0, max = 1.0
+			)
+		fitness_length_invert: BoolProperty(name="Maximize length", default=False)
+
 		fitness_weight: FloatProperty(
 			name = "weight",
 			description = "Weight the structure (without loads)",
@@ -1122,15 +1149,19 @@ class phaenotyp_properties(PropertyGroup):
 
 		viz_boundaries_members: FloatProperty(
 			name = "viz_boundaries_members",
-			description = "Max / min value of selected force in all frames",
+			description = "Color limit for the selected member result in Blender and HTML",
 			update = geometry.viz_update,
+			min = geometry.MIN_COLOR_LIMIT,
+			precision = 3,
 			default = 50
 			)
 
 		viz_boundaries_quads: FloatProperty(
 			name = "viz_boundaries_quads",
-			description = "Max / min value of selected force in all frames",
+			description = "Color limit for both sides of the selected plate result in Blender and HTML",
 			update = geometry.viz_update,
+			min = geometry.MIN_COLOR_LIMIT,
+			precision = 3,
 			default = 50
 			)
 		
@@ -1196,10 +1227,12 @@ class phaenotyp_properties(PropertyGroup):
 			description = "Enables sectional optimization after each frame",
 			items = [
 						("none", "Members none (rotation only)", ""),
-						("pipes", "Members utilization pipes", ""),
-						("rect", "Members utilization rect", ""),
+						("pipes", "pipes", "Optimize hollow and solid circular members by utilization"),
+						("rect", "rect", "Optimize hollow and solid rectangular members by utilization"),
 						("profiles", "Members utilization profiles", ""),
-						("lsh", "Members utilization large steel hollow", ""),
+						("lsh", "Members utilization large steel hollow",
+							f"Optimize large steel hollow sections. Height {material.LSH_MIN_HEIGHT:g}–{material.MAX_SECTION_SIZE:g} cm, "
+							f"width {material.LSH_MIN_WIDTH:g}–{material.MAX_SECTION_SIZE:g} cm, minimum wall {material.LSH_MIN_WALL:g} cm"),
 						("all", "Optimize all types of members", "")
 					]
 			)
@@ -1286,6 +1319,16 @@ class phaenotyp_properties(PropertyGroup):
 			default = "thickness"
 			)
 		
+		selection_quad_side: EnumProperty(
+			name = "Surface",
+			items = [
+				("both", "Largest magnitude", "Use the signed value with the largest absolute magnitude"),
+				("1", "Surface 1", ""),
+				("2", "Surface 2", ""),
+			],
+			default = "both"
+			)
+
 		selection_compare: EnumProperty(
 			name = "selection_compare",
 			description = "Type of comparsion",
@@ -1341,7 +1384,8 @@ class phaenotyp_properties(PropertyGroup):
 					("average_sigma_members", "Average sigma members", ""),
 					("deflection_quads", "Deflection quads", ""),
 					("average_sigmav_quads", "Average sigmav quads", ""),
-					("average_strain_energy", "Average strain energy", "")
+					("average_strain_energy", "Average strain energy", ""),
+					("length", "Length", "")
 					],
 			default = "weighted",
 			update = geometry.create_diagram
@@ -1623,6 +1667,19 @@ class WM_OT_set_support(Operator):
 	def execute(self, context):
 		operators.set_support()
 		return {"FINISHED"}
+
+class WM_OT_confirm_supports(Operator):
+	bl_label = "Use existing supports"
+	bl_idname = "wm.confirm_supports"
+	bl_description = "Keep all assigned restraints for the selected analysis"
+
+	def execute(self, context):
+		data = context.scene["<Phaenotyp>"]
+		if not data["supports"]:
+			return {"CANCELLED"}
+		data["panel_state"]["supports_pending"] = False
+		return {"FINISHED"}
+
 
 class WM_OT_set_member(Operator):
 	'''
@@ -1920,7 +1977,10 @@ class WM_OT_stop_jobs(Operator):
 
 	def execute(self, context):
 		basics.jobs = []
-		
+		calculation.restore_previous_search()
+		basics.models = {}
+		basics.feas = {}
+
 		# stop webserver
 		progress.http.close()
 		
@@ -2200,12 +2260,14 @@ class OBJECT_PT_Phaenotyp_setup(Panel):
 		try:
 			# setup and start
 			panel.structure(layout)
-			panel.scipy(layout)
+			if phaenotyp.calculation_type != "geometrical":
+				panel.scipy(layout)
 			panel.calculation_type(layout)
 			panel.supports(layout)
 			panel.members(layout)
 			panel.quads(layout)
-			panel.loads(layout)
+			if phaenotyp.calculation_type != "geometrical":
+				panel.loads(layout)
 			panel.file(layout)
 				
 		except Exception as error:
@@ -2231,11 +2293,7 @@ class OBJECT_PT_Phaenotyp_run(Panel):
 		'''
 		scene = context.scene
 		data = scene.get("<Phaenotyp>")
-		if data:
-			if data["panel_state"]["file"]:
-				if data["panel_state"]["members"] or data["panel_state"]["quads"]:
-					if basics.is_running_jobs == False:
-						return True
+		return bool(data and not basics.is_running_jobs and basics.run_ready(scene))
 
 	def draw(self, context):
 		'''
@@ -2310,7 +2368,7 @@ class OBJECT_PT_Phaenotyp_post(Panel):
 		
 		# only show if result is available
 		if data:
-			result = data["done"].get(str(frame))
+			result = basics.frame_done(data, frame)
 			if result:
 				if basics.is_running_jobs == False:
 					return True
@@ -2331,9 +2389,16 @@ class OBJECT_PT_Phaenotyp_post(Panel):
 		try:
 			# get data and result
 			data = scene.get("<Phaenotyp>")
-			if data:
-				result = data["done"].get(str(frame))
+			if data and not data["panel_state"].get("supports_pending"):
+				result = basics.frame_done(data, frame)
 				if result:
+					if phaenotyp.calculation_type == "geometrical":
+						panel.text(layout)
+						if basics.fitness_ready(data):
+							panel.precast(layout)
+							panel.report(layout)
+							panel.diagram(layout)
+						return
 					# hide previous boxes
 					# (to avoid confusion, if user is changing the setup
 					# the setup and the result would not match
@@ -2407,6 +2472,7 @@ classes = (
 	WM_OT_set_structure,
 	WM_OT_fix_structure,
 	WM_OT_set_support,
+	WM_OT_confirm_supports,
 	WM_OT_set_member,
 	WM_OT_set_quad,
 	WM_OT_set_load,
@@ -2464,47 +2530,34 @@ classes = (
 )
 
 @persistent
+def check_saved_results(_):
+	for scene in bpy.data.scenes:
+		data = scene.get("<Phaenotyp>")
+		if data and not scene.library and all(key in data for key in ("process", "done", "frames")):
+			p = scene.phaenotyp
+			if p.calculation_type not in ("-", "geometrical", "first_order", "first_order_linear", "second_order"):
+				p.calculation_type = "-"
+			if p.calculation_type == "-":
+				for field in ("panel_state", "panel_grayed"):
+					if field in data:
+						data[field]["calculation_type"] = False
+			# Older files can contain three global forces without moments
+			# or local components. Keep the forces and fill only absent slots.
+			for field in ("loads_v", "loads_e"):
+				for idx, load in data.get(field, {}).items():
+					if len(load) == 3:
+						data[field][idx] = [float(x) for x in load] + [0.0] * 3
+			basics.invalidate_legacy_results(data)
+
+@persistent
 def update_post(scene):
-	# only run if Phanotyp is used
-	data_available = scene.get("<Phaenotyp>")
+	data = scene.get("<Phaenotyp>")
+	if data and data.get("structure"):
+		geometry.apply_frame_chromosome(data, scene.frame_current)
+		if basics.frame_done(data, scene.frame_current):
+			geometry.update_geometry_post()
+		geometry.update_translation()
 
-	if data_available:
-		phaenotyp = scene.phaenotyp
-		data = scene["<Phaenotyp>"]
-
-		# only run if member is available
-		members_available = data.get("members")
-		if members_available:
-			members = data["members"]
-			frame = scene.frame_current
-
-			result = data["done"].get(str(frame))
-			if result:
-				geometry.update_geometry_post()
-
-		# only run if quad is available
-		quads_available = data.get("quads")
-		if quads_available:
-			quads = data["quads"]
-			frame = scene.frame_current
-
-			result = data["done"].get(str(frame))
-			if result:
-				geometry.update_geometry_post()
-		
-		# apply chromosome if available
-		# (to change the shape-key, the result will be correct allready)
-		individuals = data.get("individuals")
-		if individuals:
-			shape_keys = data["structure"].data.shape_keys.key_blocks
-			chromosome = individuals[str(frame)]["chromosome"]
-			geometry.set_shape_keys(shape_keys, chromosome)
-		
-		# update translation
-		obj = data.get("structure")
-		if obj:
-			geometry.update_translation()
-	
 @persistent
 def undo(scene):
 	'''
@@ -2518,11 +2571,11 @@ def undo(scene):
 		frame = scene.frame_current
 		data = scene["<Phaenotyp>"]
 		structure = data["structure"]
-		result = data["done"].get(str(frame))
+		result = basics.frame_done(data, frame)
 		# reset only if user is trying to undo during definition
-		if structure and not result:
+		if structure and not result and not data.get("frames"):
 			bpy.ops.object.mode_set(mode = 'OBJECT')
-			operators.print_data("Reset because user hit undo.")
+			basics.print_data("Reset because user hit undo.")
 			operators.reset()
 			bpy.ops.ed.undo_push()
 
@@ -2537,6 +2590,7 @@ def register():
 		register_class(cls)
 
 	bpy.types.Scene.phaenotyp = PointerProperty(type=phaenotyp_properties)
+	bpy.app.handlers.load_post.append(check_saved_results)
 	bpy.app.handlers.frame_change_post.append(update_post)
 	bpy.app.handlers.undo_pre.append(undo)
 	
@@ -2577,6 +2631,10 @@ def unregister():
 	Unregister all blender specific stuff.
 	'''
 	global _terminal_draw_handle
+	basics.jobs.clear()
+	calculation.restore_previous_search()
+	basics.models = {}
+	basics.feas = {}
 	progress.http.close()
 	if _terminal_draw_handle is not None:
 		bpy.types.SpaceView3D.draw_handler_remove(_terminal_draw_handle, 'WINDOW')
@@ -2586,6 +2644,7 @@ def unregister():
 		unregister_class(cls)
 
 	del bpy.types.Scene.phaenotyp
+	bpy.app.handlers.load_post.remove(check_saved_results)
 	bpy.app.handlers.frame_change_post.remove(update_post)
 	bpy.app.handlers.undo_pre.remove(undo)
 	
