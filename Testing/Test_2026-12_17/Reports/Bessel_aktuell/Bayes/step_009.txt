@@ -1,0 +1,48 @@
+frame: 9
+chromosome: <bpy id property array [2]>
+current_weighted_fitness: 0.08060968106773664
+current_optimizer_target: -0.08060968106773664
+best_optimizer_target: -0.03715543995732403
+best_weighted_fitness: 0.03715543995732403
+best_params: {'0': np.float64(0.27173692787912707), '1': np.float64(0.38666874315577343)}
+
+fitness:
+volume: 36.0
+area: 36.000000953674316
+weight: 702.8528174978476
+rise: 3.0
+span: 4.707972009123481
+cantilever: 3.6249487149787223
+deflection_members: 13.692574427703855
+average_sigma_members: 26.596761926804625
+deflection_quads: 0
+average_sigmav_quads: 0
+average_strain_energy: 2.553052131014712
+weighted: 0.08060968106773664
+
+frame_values:
+volume: 36.0
+area: 36.000000953674316
+length: 60.00000009163833
+weight: 702.8528174978476
+rise: 3.0
+span: 4.707972009123481
+cantilever: 3.6249487149787223
+
+plot_diagnostics:
+samples: 10
+unique_samples: 10
+duplicate_points: 0
+target_min: -1.0
+target_max: -0.03715543995732403
+target_std: 0.30069479985733427
+targets_nearly_constant: False
+posterior_nearly_constant: False
+posterior_sigma_mean: 0.024738551788309644
+posterior_sigma_max: 0.06780464482807681
+
+predicted_optimum_on_plot:
+shapekey_1: 0.3157894736842105
+shapekey_2: 0.3383458646616541
+optimizer_target_mu: -0.033094259159334116
+weighted_fitness_mu: 0.033094259159334116

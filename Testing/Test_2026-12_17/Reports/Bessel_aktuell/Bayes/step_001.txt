@@ -1,0 +1,40 @@
+frame: 1
+chromosome: <bpy id property array [2]>
+current_weighted_fitness: 0.1799534424823601
+current_optimizer_target: -0.1799534424823601
+best_optimizer_target: -0.1799534424823601
+best_weighted_fitness: 0.1799534424823601
+best_params: {'0': np.float64(0.0), '1': np.float64(0.0)}
+
+fitness:
+volume: 36.0
+area: 35.999998569488525
+weight: 702.852806972516
+rise: 3.0
+span: 7.636752717315763
+cantilever: 5.399999632658769
+deflection_members: 15.761162751676478
+average_sigma_members: 19.995984083227075
+deflection_quads: 0
+average_sigmav_quads: 0
+average_strain_energy: 5.699445944054307
+weighted: 0.1799534424823601
+
+frame_values:
+volume: 36.0
+area: 35.999998569488525
+length: 59.99999919312887
+weight: 702.852806972516
+rise: 3.0
+span: 7.636752717315763
+cantilever: 5.399999632658769
+
+plot_diagnostics:
+samples: 2
+unique_samples: 2
+duplicate_points: 0
+target_min: -1.0
+target_max: -0.1799534424823601
+target_std: 0.41002327875881994
+targets_nearly_constant: False
+plot_message: Need at least 3 unique samples for field prediction.

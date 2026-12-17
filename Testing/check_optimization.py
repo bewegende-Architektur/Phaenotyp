@@ -709,6 +709,14 @@ def check_saved_results(path):
 
 def check_report_colors(path):
     import re
+    for palette in (pt.geometry.rainbow, pt.geometry.red_blue):
+        for force, channel in ((-1., 2), (1., 0)):
+            normal = palette(force, False, 1., .5)[:3]
+            warning = palette(force, True, 1., .5)[:3]
+            assert normal[channel] == 1. and .6 <= warning[channel] <= .75
+            assert warning[2-channel] < .01
+            assert pt.report._report_ink(warning) == "white"
+    assert pt.report._report_ink(pt.geometry.rainbow(0., True, 1., .5)[:3]) == "black"
     scene, p, data = setup(path, 'rect_solid', 'none', 'none', deck=True)
     scene.frame_end = 3
     pt.operators.calculate_animation()
@@ -815,12 +823,12 @@ def check_buckling(path):
         assert data['frames'][key]['cantilever'] == 4.
         viz = bpy.data.objects['<Phaenotyp>members_' + data['scene_id']]
         levels.append(max(viz.data.attributes['force'].data[0].color[:3]))
-    assert all(math.isclose(x, y, abs_tol=.005) for x, y in zip(levels, (1., .25, 1.)))
+    assert all(math.isclose(x, y, abs_tol=.005) for x, y in zip(levels, (1., pt.geometry.OVERSTRESS_BRIGHTNESS, 1.)))
     with tempfile.TemporaryDirectory() as output:
         pt.report.report_frames(output, 1, 3)
         html = (Path(output) / 'utilization.html').read_text()
         colors = re.findall(r'bgcolor="#([0-9a-f]{6})"', html)
-        assert [max(bytes.fromhex(c)) for c in colors] == [255, 63, 255]
+        assert [max(bytes.fromhex(c)) for c in colors] == [255, int(255 * pt.geometry.OVERSTRESS_BRIGHTNESS), 255]
         length = (Path(output) / 'length.html').read_text()
         assert 'all values in unit: m<br>' in length and '4.000' in length
     print('PASS buckling, actual warning colors, cantilever and report length', flush=True)

@@ -1,0 +1,746 @@
+<html>
+<head>
+<title>Phaenotyp | report frames | max_sum_tau</title>
+<font size="+2">Phaenotyp | report frames | max_sum_tau</font><br>
+<br>
+<a href='max_sigma.html'>max_sigma</a> |
+<a href='max_tau_shear_y.html'>max_tau_shear_y</a> |
+<a href='max_tau_shear_z.html'>max_tau_shear_z</a> |
+<a href='max_tau_torsion.html'>max_tau_torsion</a> |
+<a href='max_sum_tau.html'>max_sum_tau</a>
+<br>
+<a href='utilization.html'>utilization</a> |
+<a href='acceptable_sigma_buckling.html'>acceptable_sigma_buckling</a>
+<br>
+<a href='height.html'>height</a> |
+<a href='width.html'>width</a> |
+<a href='weight.html'>weight</a> |
+<a href='length.html'>length</a>
+<br>
+<br>
+</head>
+
+<style>
+* {font-family: sans-serif;}
+a:link {color: rgb(0, 0, 0); background-color: transparent; text-decoration: None;}
+a:visited {color: rgb(0,0,0); background-color: transparent; text-decoration: None;}
+a:hover {color: rgb(0,0,0); background-color: transparent; text-decoration: underline;}
+a:active {color: rgb(0,0,0); background-color: transparent; text-decoration: underline;}
+</style>
+
+
+all values in unit: kN/cm²<br>
+<br>
+
+<script src="sorttable.js"></script>
+
+<script type="text/javascript">
+function copytable(el) {
+var urlField = document.getElementById(el)
+var range = document.createRange()
+range.selectNode(urlField)
+window.getSelection().addRange(range)
+document.execCommand("copy")
+}
+</script>
+
+<a onClick="copytable('stats')">copy to clipboard</a>
+<br>
+<br>
+<table class="sortable" id=stats>
+<tr class="item"><td height="20" width="20" bgcolor="FFFFFF">Member</td><td height="20" width="20" align="right">000</td>
+<td height="20" width="20" align="right">001</td>
+<td height="20" width="20" align="right">002</td>
+<td height="20" width="20" align="right">003</td>
+<td height="20" width="20" align="right">004</td>
+<td height="20" width="20" align="right">005</td>
+<td height="20" width="20" align="right">006</td>
+<td height="20" width="20" align="right">007</td>
+<td height="20" width="20" align="right">008</td>
+<td height="20" width="20" align="right">009</td>
+<td height="20" width="20" align="right">010</td>
+<td height="20" width="20" align="right">011</td>
+<td height="20" width="20" align="right">012</td>
+<td height="20" width="20" align="right">013</td>
+<td height="20" width="20" align="right">014</td>
+<td height="20" width="20" align="right">015</td>
+<td height="20" width="20" align="right">016</td>
+<td height="20" width="20" align="right">017</td>
+<td height="20" width="20" align="right">018</td>
+<td height="20" width="20" align="right">019</td>
+<td height="20" width="20" align="right">020</td>
+<td height="20" width="20" align="right">021</td>
+</tr><tr class="item"><td height="20" width="20" align="left">000</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    14.239</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.455</td>
+<td height="20" width="20" align="right" bgcolor="#ff1900" style="color:black">     7.235</td>
+<td height="20" width="20" align="right" bgcolor="#a58f00" style="color:black">     4.304</td>
+<td height="20" width="20" align="right" bgcolor="#92ff00" style="color:black">     2.180</td>
+<td height="20" width="20" align="right" bgcolor="#ffbb00" style="color:black">     4.811</td>
+<td height="20" width="20" align="right" bgcolor="#8aa500" style="color:black">     3.172</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     7.977</td>
+<td height="20" width="20" align="right" bgcolor="#a58900" style="color:black">     4.458</td>
+<td height="20" width="20" align="right" bgcolor="#8dff00" style="color:black">     2.111</td>
+<td height="20" width="20" align="right" bgcolor="#fff900" style="color:black">     3.889</td>
+<td height="20" width="20" align="right" bgcolor="#3dff00" style="color:black">     0.912</td>
+<td height="20" width="20" align="right" bgcolor="#a5ff00" style="color:black">     2.466</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.449</td>
+<td height="20" width="20" align="right" bgcolor="#d3ff00" style="color:black">     3.157</td>
+<td height="20" width="20" align="right" bgcolor="#5fff00" style="color:black">     1.422</td>
+<td height="20" width="20" align="right" bgcolor="#9fff00" style="color:black">     2.373</td>
+<td height="20" width="20" align="right" bgcolor="#baff00" style="color:black">     2.773</td>
+<td height="20" width="20" align="right" bgcolor="#aeff00" style="color:black">     2.597</td>
+<td height="20" width="20" align="right" bgcolor="#a4ff00" style="color:black">     2.447</td>
+<td height="20" width="20" align="right" bgcolor="#a9ff00" style="color:black">     2.516</td>
+<td height="20" width="20" align="right" bgcolor="#9cff00" style="color:black">     2.330</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">001</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    14.385</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.455</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     8.732</td>
+<td height="20" width="20" align="right" bgcolor="#ffe200" style="color:black">     4.232</td>
+<td height="20" width="20" align="right" bgcolor="#a57200" style="color:black">     4.987</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    10.136</td>
+<td height="20" width="20" align="right" bgcolor="#c8ff00" style="color:black">     2.992</td>
+<td height="20" width="20" align="right" bgcolor="#d5ff00" style="color:black">     3.174</td>
+<td height="20" width="20" align="right" bgcolor="#ffd300" style="color:black">     4.449</td>
+<td height="20" width="20" align="right" bgcolor="#aeff00" style="color:black">     2.595</td>
+<td height="20" width="20" align="right" bgcolor="#a56c00" style="color:black">     5.113</td>
+<td height="20" width="20" align="right" bgcolor="#54ff00" style="color:black">     1.249</td>
+<td height="20" width="20" align="right" bgcolor="#b4ff00" style="color:black">     2.681</td>
+<td height="20" width="20" align="right" bgcolor="#72ff00" style="color:black">     1.706</td>
+<td height="20" width="20" align="right" bgcolor="#f5ff00" style="color:black">     3.656</td>
+<td height="20" width="20" align="right" bgcolor="#70ff00" style="color:black">     1.665</td>
+<td height="20" width="20" align="right" bgcolor="#b8ff00" style="color:black">     2.746</td>
+<td height="20" width="20" align="right" bgcolor="#cfff00" style="color:black">     3.094</td>
+<td height="20" width="20" align="right" bgcolor="#ccff00" style="color:black">     3.040</td>
+<td height="20" width="20" align="right" bgcolor="#baff00" style="color:black">     2.784</td>
+<td height="20" width="20" align="right" bgcolor="#c0ff00" style="color:black">     2.872</td>
+<td height="20" width="20" align="right" bgcolor="#b3ff00" style="color:black">     2.672</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">002</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    15.079</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.455</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     8.112</td>
+<td height="20" width="20" align="right" bgcolor="#a57e00" style="color:black">     4.700</td>
+<td height="20" width="20" align="right" bgcolor="#88ff00" style="color:black">     2.035</td>
+<td height="20" width="20" align="right" bgcolor="#ff7000" style="color:black">     5.926</td>
+<td height="20" width="20" align="right" bgcolor="#dfff00" style="color:black">     3.329</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     7.977</td>
+<td height="20" width="20" align="right" bgcolor="#a57600" style="color:black">     4.883</td>
+<td height="20" width="20" align="right" bgcolor="#a4ff00" style="color:black">     2.448</td>
+<td height="20" width="20" align="right" bgcolor="#ffd300" style="color:black">     4.448</td>
+<td height="20" width="20" align="right" bgcolor="#3dff00" style="color:black">     0.912</td>
+<td height="20" width="20" align="right" bgcolor="#b7ff00" style="color:black">     2.738</td>
+<td height="20" width="20" align="right" bgcolor="#68ff00" style="color:black">     1.556</td>
+<td height="20" width="20" align="right" bgcolor="#edff00" style="color:black">     3.544</td>
+<td height="20" width="20" align="right" bgcolor="#6dff00" style="color:black">     1.632</td>
+<td height="20" width="20" align="right" bgcolor="#b3ff00" style="color:black">     2.676</td>
+<td height="20" width="20" align="right" bgcolor="#d0ff00" style="color:black">     3.099</td>
+<td height="20" width="20" align="right" bgcolor="#c4ff00" style="color:black">     2.928</td>
+<td height="20" width="20" align="right" bgcolor="#b8ff00" style="color:black">     2.750</td>
+<td height="20" width="20" align="right" bgcolor="#bdff00" style="color:black">     2.828</td>
+<td height="20" width="20" align="right" bgcolor="#b0ff00" style="color:black">     2.624</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">003</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    15.898</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.455</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     8.353</td>
+<td height="20" width="20" align="right" bgcolor="#fff900" style="color:black">     3.887</td>
+<td height="20" width="20" align="right" bgcolor="#a59400" style="color:black">     4.189</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    10.073</td>
+<td height="20" width="20" align="right" bgcolor="#bfff00" style="color:black">     2.852</td>
+<td height="20" width="20" align="right" bgcolor="#d5ff00" style="color:black">     3.174</td>
+<td height="20" width="20" align="right" bgcolor="#ffef00" style="color:black">     4.025</td>
+<td height="20" width="20" align="right" bgcolor="#8eff00" style="color:black">     2.116</td>
+<td height="20" width="20" align="right" bgcolor="#a58d00" style="color:black">     4.354</td>
+<td height="20" width="20" align="right" bgcolor="#54ff00" style="color:black">     1.249</td>
+<td height="20" width="20" align="right" bgcolor="#9eff00" style="color:black">     2.359</td>
+<td height="20" width="20" align="right" bgcolor="#54ff00" style="color:black">     1.253</td>
+<td height="20" width="20" align="right" bgcolor="#d3ff00" style="color:black">     3.150</td>
+<td height="20" width="20" align="right" bgcolor="#5eff00" style="color:black">     1.396</td>
+<td height="20" width="20" align="right" bgcolor="#9dff00" style="color:black">     2.337</td>
+<td height="20" width="20" align="right" bgcolor="#b4ff00" style="color:black">     2.692</td>
+<td height="20" width="20" align="right" bgcolor="#adff00" style="color:black">     2.582</td>
+<td height="20" width="20" align="right" bgcolor="#a0ff00" style="color:black">     2.395</td>
+<td height="20" width="20" align="right" bgcolor="#a5ff00" style="color:black">     2.468</td>
+<td height="20" width="20" align="right" bgcolor="#99ff00" style="color:black">     2.285</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">004</td>
+<td height="20" width="20" align="right" bgcolor="#50a500" style="color:black">     1.830</td>
+<td height="20" width="20" align="right" bgcolor="#09a500" style="color:black">     0.200</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     2.001</td>
+<td height="20" width="20" align="right" bgcolor="#3cff00" style="color:black">     0.889</td>
+<td height="20" width="20" align="right" bgcolor="#0ea500" style="color:black">     0.322</td>
+<td height="20" width="20" align="right" bgcolor="#8da500" style="color:black">     3.239</td>
+<td height="20" width="20" align="right" bgcolor="#34ff00" style="color:black">     0.781</td>
+<td height="20" width="20" align="right" bgcolor="#41a500" style="color:black">     1.503</td>
+<td height="20" width="20" align="right" bgcolor="#3dff00" style="color:black">     0.914</td>
+<td height="20" width="20" align="right" bgcolor="#1fff00" style="color:black">     0.457</td>
+<td height="20" width="20" align="right" bgcolor="#26a500" style="color:black">     0.873</td>
+<td height="20" width="20" align="right" bgcolor="#19a500" style="color:black">     0.578</td>
+<td height="20" width="20" align="right" bgcolor="#29ff00" style="color:black">     0.611</td>
+<td height="20" width="20" align="right" bgcolor="#0fff00" style="color:black">     0.231</td>
+<td height="20" width="20" align="right" bgcolor="#2dff00" style="color:black">     0.678</td>
+<td height="20" width="20" align="right" bgcolor="#1eff00" style="color:black">     0.445</td>
+<td height="20" width="20" align="right" bgcolor="#25ff00" style="color:black">     0.554</td>
+<td height="20" width="20" align="right" bgcolor="#2aff00" style="color:black">     0.634</td>
+<td height="20" width="20" align="right" bgcolor="#27ff00" style="color:black">     0.578</td>
+<td height="20" width="20" align="right" bgcolor="#27ff00" style="color:black">     0.577</td>
+<td height="20" width="20" align="right" bgcolor="#27ff00" style="color:black">     0.584</td>
+<td height="20" width="20" align="right" bgcolor="#25ff00" style="color:black">     0.556</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">005</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    14.385</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.455</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     8.732</td>
+<td height="20" width="20" align="right" bgcolor="#ffe200" style="color:black">     4.232</td>
+<td height="20" width="20" align="right" bgcolor="#a57200" style="color:black">     4.987</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    10.136</td>
+<td height="20" width="20" align="right" bgcolor="#c8ff00" style="color:black">     2.992</td>
+<td height="20" width="20" align="right" bgcolor="#d5ff00" style="color:black">     3.174</td>
+<td height="20" width="20" align="right" bgcolor="#ffd300" style="color:black">     4.449</td>
+<td height="20" width="20" align="right" bgcolor="#aeff00" style="color:black">     2.595</td>
+<td height="20" width="20" align="right" bgcolor="#a56c00" style="color:black">     5.113</td>
+<td height="20" width="20" align="right" bgcolor="#54ff00" style="color:black">     1.249</td>
+<td height="20" width="20" align="right" bgcolor="#b4ff00" style="color:black">     2.681</td>
+<td height="20" width="20" align="right" bgcolor="#72ff00" style="color:black">     1.706</td>
+<td height="20" width="20" align="right" bgcolor="#f5ff00" style="color:black">     3.656</td>
+<td height="20" width="20" align="right" bgcolor="#70ff00" style="color:black">     1.665</td>
+<td height="20" width="20" align="right" bgcolor="#b8ff00" style="color:black">     2.746</td>
+<td height="20" width="20" align="right" bgcolor="#cfff00" style="color:black">     3.094</td>
+<td height="20" width="20" align="right" bgcolor="#ccff00" style="color:black">     3.040</td>
+<td height="20" width="20" align="right" bgcolor="#baff00" style="color:black">     2.784</td>
+<td height="20" width="20" align="right" bgcolor="#c0ff00" style="color:black">     2.872</td>
+<td height="20" width="20" align="right" bgcolor="#b3ff00" style="color:black">     2.672</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">006</td>
+<td height="20" width="20" align="right" bgcolor="#a54600" style="color:white">     5.978</td>
+<td height="20" width="20" align="right" bgcolor="#ffd200" style="color:black">     4.464</td>
+<td height="20" width="20" align="right" bgcolor="#9ea500" style="color:black">     3.645</td>
+<td height="20" width="20" align="right" bgcolor="#a5a000" style="color:black">     3.913</td>
+<td height="20" width="20" align="right" bgcolor="#ff0000" style="color:black">     8.479</td>
+<td height="20" width="20" align="right" bgcolor="#a55900" style="color:white">     5.546</td>
+<td height="20" width="20" align="right" bgcolor="#a58e00" style="color:black">     4.334</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    10.219</td>
+<td height="20" width="20" align="right" bgcolor="#a5a500" style="color:black">     3.817</td>
+<td height="20" width="20" align="right" bgcolor="#7fa500" style="color:black">     2.928</td>
+<td height="20" width="20" align="right" bgcolor="#9fa500" style="color:black">     3.665</td>
+<td height="20" width="20" align="right" bgcolor="#55a500" style="color:black">     1.961</td>
+<td height="20" width="20" align="right" bgcolor="#61a500" style="color:black">     2.242</td>
+<td height="20" width="20" align="right" bgcolor="#ff6800" style="color:black">     6.052</td>
+<td height="20" width="20" align="right" bgcolor="#5ea500" style="color:black">     2.165</td>
+<td height="20" width="20" align="right" bgcolor="#60a500" style="color:black">     2.218</td>
+<td height="20" width="20" align="right" bgcolor="#5ca500" style="color:black">     2.129</td>
+<td height="20" width="20" align="right" bgcolor="#59a500" style="color:black">     2.054</td>
+<td height="20" width="20" align="right" bgcolor="#62a500" style="color:black">     2.258</td>
+<td height="20" width="20" align="right" bgcolor="#54a500" style="color:black">     1.935</td>
+<td height="20" width="20" align="right" bgcolor="#56a500" style="color:black">     1.974</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.022</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">007</td>
+<td height="20" width="20" align="right" bgcolor="#50a500" style="color:black">     1.830</td>
+<td height="20" width="20" align="right" bgcolor="#09a500" style="color:black">     0.200</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     2.001</td>
+<td height="20" width="20" align="right" bgcolor="#3cff00" style="color:black">     0.889</td>
+<td height="20" width="20" align="right" bgcolor="#0ea500" style="color:black">     0.322</td>
+<td height="20" width="20" align="right" bgcolor="#8da500" style="color:black">     3.239</td>
+<td height="20" width="20" align="right" bgcolor="#34ff00" style="color:black">     0.781</td>
+<td height="20" width="20" align="right" bgcolor="#41a500" style="color:black">     1.503</td>
+<td height="20" width="20" align="right" bgcolor="#3dff00" style="color:black">     0.914</td>
+<td height="20" width="20" align="right" bgcolor="#1fff00" style="color:black">     0.457</td>
+<td height="20" width="20" align="right" bgcolor="#26a500" style="color:black">     0.873</td>
+<td height="20" width="20" align="right" bgcolor="#19a500" style="color:black">     0.578</td>
+<td height="20" width="20" align="right" bgcolor="#29ff00" style="color:black">     0.611</td>
+<td height="20" width="20" align="right" bgcolor="#0fff00" style="color:black">     0.231</td>
+<td height="20" width="20" align="right" bgcolor="#2dff00" style="color:black">     0.678</td>
+<td height="20" width="20" align="right" bgcolor="#1eff00" style="color:black">     0.445</td>
+<td height="20" width="20" align="right" bgcolor="#25ff00" style="color:black">     0.554</td>
+<td height="20" width="20" align="right" bgcolor="#2aff00" style="color:black">     0.634</td>
+<td height="20" width="20" align="right" bgcolor="#27ff00" style="color:black">     0.578</td>
+<td height="20" width="20" align="right" bgcolor="#27ff00" style="color:black">     0.577</td>
+<td height="20" width="20" align="right" bgcolor="#27ff00" style="color:black">     0.584</td>
+<td height="20" width="20" align="right" bgcolor="#25ff00" style="color:black">     0.556</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">008</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    15.898</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.455</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     8.353</td>
+<td height="20" width="20" align="right" bgcolor="#fff900" style="color:black">     3.887</td>
+<td height="20" width="20" align="right" bgcolor="#a59400" style="color:black">     4.189</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    10.073</td>
+<td height="20" width="20" align="right" bgcolor="#bfff00" style="color:black">     2.852</td>
+<td height="20" width="20" align="right" bgcolor="#d5ff00" style="color:black">     3.174</td>
+<td height="20" width="20" align="right" bgcolor="#ffef00" style="color:black">     4.025</td>
+<td height="20" width="20" align="right" bgcolor="#8eff00" style="color:black">     2.116</td>
+<td height="20" width="20" align="right" bgcolor="#a58d00" style="color:black">     4.354</td>
+<td height="20" width="20" align="right" bgcolor="#54ff00" style="color:black">     1.249</td>
+<td height="20" width="20" align="right" bgcolor="#9eff00" style="color:black">     2.359</td>
+<td height="20" width="20" align="right" bgcolor="#54ff00" style="color:black">     1.253</td>
+<td height="20" width="20" align="right" bgcolor="#d3ff00" style="color:black">     3.150</td>
+<td height="20" width="20" align="right" bgcolor="#5eff00" style="color:black">     1.396</td>
+<td height="20" width="20" align="right" bgcolor="#9dff00" style="color:black">     2.337</td>
+<td height="20" width="20" align="right" bgcolor="#b4ff00" style="color:black">     2.692</td>
+<td height="20" width="20" align="right" bgcolor="#adff00" style="color:black">     2.582</td>
+<td height="20" width="20" align="right" bgcolor="#a0ff00" style="color:black">     2.395</td>
+<td height="20" width="20" align="right" bgcolor="#a5ff00" style="color:black">     2.468</td>
+<td height="20" width="20" align="right" bgcolor="#99ff00" style="color:black">     2.285</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">009</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     8.845</td>
+<td height="20" width="20" align="right" bgcolor="#ffd200" style="color:black">     4.464</td>
+<td height="20" width="20" align="right" bgcolor="#a2a500" style="color:black">     3.718</td>
+<td height="20" width="20" align="right" bgcolor="#a5a400" style="color:black">     3.834</td>
+<td height="20" width="20" align="right" bgcolor="#ff0000" style="color:black">     7.973</td>
+<td height="20" width="20" align="right" bgcolor="#a53b00" style="color:white">     6.246</td>
+<td height="20" width="20" align="right" bgcolor="#a59300" style="color:black">     4.229</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    10.219</td>
+<td height="20" width="20" align="right" bgcolor="#a3a500" style="color:black">     3.758</td>
+<td height="20" width="20" align="right" bgcolor="#bfff00" style="color:black">     2.855</td>
+<td height="20" width="20" align="right" bgcolor="#87a500" style="color:black">     3.108</td>
+<td height="20" width="20" align="right" bgcolor="#55a500" style="color:black">     1.961</td>
+<td height="20" width="20" align="right" bgcolor="#5aa500" style="color:black">     2.082</td>
+<td height="20" width="20" align="right" bgcolor="#ff7200" style="color:black">     5.905</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     2.009</td>
+<td height="20" width="20" align="right" bgcolor="#95ff00" style="color:black">     2.228</td>
+<td height="20" width="20" align="right" bgcolor="#5aa500" style="color:black">     2.077</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.887</td>
+<td height="20" width="20" align="right" bgcolor="#5ea500" style="color:black">     2.173</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.888</td>
+<td height="20" width="20" align="right" bgcolor="#53a500" style="color:black">     1.917</td>
+<td height="20" width="20" align="right" bgcolor="#56a500" style="color:black">     1.980</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">010</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    14.239</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.455</td>
+<td height="20" width="20" align="right" bgcolor="#ff1900" style="color:black">     7.235</td>
+<td height="20" width="20" align="right" bgcolor="#a58f00" style="color:black">     4.304</td>
+<td height="20" width="20" align="right" bgcolor="#92ff00" style="color:black">     2.180</td>
+<td height="20" width="20" align="right" bgcolor="#ffbb00" style="color:black">     4.811</td>
+<td height="20" width="20" align="right" bgcolor="#8aa500" style="color:black">     3.172</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     7.977</td>
+<td height="20" width="20" align="right" bgcolor="#a58900" style="color:black">     4.458</td>
+<td height="20" width="20" align="right" bgcolor="#8dff00" style="color:black">     2.111</td>
+<td height="20" width="20" align="right" bgcolor="#fff900" style="color:black">     3.889</td>
+<td height="20" width="20" align="right" bgcolor="#3dff00" style="color:black">     0.912</td>
+<td height="20" width="20" align="right" bgcolor="#a5ff00" style="color:black">     2.466</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.449</td>
+<td height="20" width="20" align="right" bgcolor="#d3ff00" style="color:black">     3.157</td>
+<td height="20" width="20" align="right" bgcolor="#5fff00" style="color:black">     1.422</td>
+<td height="20" width="20" align="right" bgcolor="#9fff00" style="color:black">     2.373</td>
+<td height="20" width="20" align="right" bgcolor="#baff00" style="color:black">     2.773</td>
+<td height="20" width="20" align="right" bgcolor="#aeff00" style="color:black">     2.597</td>
+<td height="20" width="20" align="right" bgcolor="#a4ff00" style="color:black">     2.447</td>
+<td height="20" width="20" align="right" bgcolor="#a9ff00" style="color:black">     2.516</td>
+<td height="20" width="20" align="right" bgcolor="#9cff00" style="color:black">     2.330</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">011</td>
+<td height="20" width="20" align="right" bgcolor="#08a500" style="color:black">     0.185</td>
+<td height="20" width="20" align="right" bgcolor="#09a500" style="color:black">     0.200</td>
+<td height="20" width="20" align="right" bgcolor="#19a500" style="color:black">     0.573</td>
+<td height="20" width="20" align="right" bgcolor="#18ff00" style="color:black">     0.365</td>
+<td height="20" width="20" align="right" bgcolor="#2ea500" style="color:black">     1.070</td>
+<td height="20" width="20" align="right" bgcolor="#31a500" style="color:black">     1.128</td>
+<td height="20" width="20" align="right" bgcolor="#10ff00" style="color:black">     0.243</td>
+<td height="20" width="20" align="right" bgcolor="#01a500" style="color:black">     0.022</td>
+<td height="20" width="20" align="right" bgcolor="#19ff00" style="color:black">     0.379</td>
+<td height="20" width="20" align="right" bgcolor="#24ff00" style="color:black">     0.541</td>
+<td height="20" width="20" align="right" bgcolor="#2eff00" style="color:black">     0.685</td>
+<td height="20" width="20" align="right" bgcolor="#0aff00" style="color:black">     0.149</td>
+<td height="20" width="20" align="right" bgcolor="#1aff00" style="color:black">     0.390</td>
+<td height="20" width="20" align="right" bgcolor="#1da500" style="color:black">     0.675</td>
+<td height="20" width="20" align="right" bgcolor="#21ff00" style="color:black">     0.498</td>
+<td height="20" width="20" align="right" bgcolor="#1bff00" style="color:black">     0.405</td>
+<td height="20" width="20" align="right" bgcolor="#1fff00" style="color:black">     0.464</td>
+<td height="20" width="20" align="right" bgcolor="#1dff00" style="color:black">     0.437</td>
+<td height="20" width="20" align="right" bgcolor="#21ff00" style="color:black">     0.490</td>
+<td height="20" width="20" align="right" bgcolor="#1eff00" style="color:black">     0.445</td>
+<td height="20" width="20" align="right" bgcolor="#1eff00" style="color:black">     0.453</td>
+<td height="20" width="20" align="right" bgcolor="#1eff00" style="color:black">     0.449</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">012</td>
+<td height="20" width="20" align="right" bgcolor="#09a500" style="color:black">     0.203</td>
+<td height="20" width="20" align="right" bgcolor="#88a500" style="color:black">     3.131</td>
+<td height="20" width="20" align="right" bgcolor="#2da500" style="color:black">     1.048</td>
+<td height="20" width="20" align="right" bgcolor="#40a500" style="color:black">     1.478</td>
+<td height="20" width="20" align="right" bgcolor="#64a500" style="color:black">     2.306</td>
+<td height="20" width="20" align="right" bgcolor="#39a500" style="color:black">     1.316</td>
+<td height="20" width="20" align="right" bgcolor="#49a500" style="color:black">     1.690</td>
+<td height="20" width="20" align="right" bgcolor="#0fa500" style="color:black">     0.348</td>
+<td height="20" width="20" align="right" bgcolor="#3fa500" style="color:black">     1.454</td>
+<td height="20" width="20" align="right" bgcolor="#5ea500" style="color:black">     2.170</td>
+<td height="20" width="20" align="right" bgcolor="#4ca500" style="color:black">     1.759</td>
+<td height="20" width="20" align="right" bgcolor="#65a500" style="color:black">     2.324</td>
+<td height="20" width="20" align="right" bgcolor="#54a500" style="color:black">     1.943</td>
+<td height="20" width="20" align="right" bgcolor="#76a500" style="color:black">     2.708</td>
+<td height="20" width="20" align="right" bgcolor="#50a500" style="color:black">     1.833</td>
+<td height="20" width="20" align="right" bgcolor="#63a500" style="color:black">     2.270</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.025</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.893</td>
+<td height="20" width="20" align="right" bgcolor="#56a500" style="color:black">     1.980</td>
+<td height="20" width="20" align="right" bgcolor="#56a500" style="color:black">     1.988</td>
+<td height="20" width="20" align="right" bgcolor="#56a500" style="color:black">     1.975</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.025</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">013</td>
+<td height="20" width="20" align="right" bgcolor="#08a500" style="color:black">     0.185</td>
+<td height="20" width="20" align="right" bgcolor="#88a500" style="color:black">     3.131</td>
+<td height="20" width="20" align="right" bgcolor="#2ba500" style="color:black">     0.995</td>
+<td height="20" width="20" align="right" bgcolor="#3fa500" style="color:black">     1.450</td>
+<td height="20" width="20" align="right" bgcolor="#60a500" style="color:black">     2.209</td>
+<td height="20" width="20" align="right" bgcolor="#34a500" style="color:black">     1.207</td>
+<td height="20" width="20" align="right" bgcolor="#49a500" style="color:black">     1.676</td>
+<td height="20" width="20" align="right" bgcolor="#0fa500" style="color:black">     0.348</td>
+<td height="20" width="20" align="right" bgcolor="#3ea500" style="color:black">     1.424</td>
+<td height="20" width="20" align="right" bgcolor="#5ca500" style="color:black">     2.128</td>
+<td height="20" width="20" align="right" bgcolor="#4aa500" style="color:black">     1.699</td>
+<td height="20" width="20" align="right" bgcolor="#65a500" style="color:black">     2.324</td>
+<td height="20" width="20" align="right" bgcolor="#53a500" style="color:black">     1.915</td>
+<td height="20" width="20" align="right" bgcolor="#73a500" style="color:black">     2.656</td>
+<td height="20" width="20" align="right" bgcolor="#4ea500" style="color:black">     1.793</td>
+<td height="20" width="20" align="right" bgcolor="#61a500" style="color:black">     2.242</td>
+<td height="20" width="20" align="right" bgcolor="#56a500" style="color:black">     1.989</td>
+<td height="20" width="20" align="right" bgcolor="#51a500" style="color:black">     1.859</td>
+<td height="20" width="20" align="right" bgcolor="#54a500" style="color:black">     1.942</td>
+<td height="20" width="20" align="right" bgcolor="#55a500" style="color:black">     1.955</td>
+<td height="20" width="20" align="right" bgcolor="#54a500" style="color:black">     1.940</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     1.991</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">014</td>
+<td height="20" width="20" align="right" bgcolor="#a55300" style="color:white">     5.686</td>
+<td height="20" width="20" align="right" bgcolor="#ffd200" style="color:black">     4.464</td>
+<td height="20" width="20" align="right" bgcolor="#a58700" style="color:black">     4.497</td>
+<td height="20" width="20" align="right" bgcolor="#88a500" style="color:black">     3.120</td>
+<td height="20" width="20" align="right" bgcolor="#a53f00" style="color:white">     6.153</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     9.308</td>
+<td height="20" width="20" align="right" bgcolor="#ffcf00" style="color:black">     4.503</td>
+<td height="20" width="20" align="right" bgcolor="#fffe00" style="color:black">     3.803</td>
+<td height="20" width="20" align="right" bgcolor="#82a500" style="color:black">     2.982</td>
+<td height="20" width="20" align="right" bgcolor="#59a500" style="color:black">     2.038</td>
+<td height="20" width="20" align="right" bgcolor="#a59900" style="color:black">     4.074</td>
+<td height="20" width="20" align="right" bgcolor="#ff8e00" style="color:black">     5.488</td>
+<td height="20" width="20" align="right" bgcolor="#74a500" style="color:black">     2.675</td>
+<td height="20" width="20" align="right" bgcolor="#6da500" style="color:black">     2.501</td>
+<td height="20" width="20" align="right" bgcolor="#53a500" style="color:black">     1.907</td>
+<td height="20" width="20" align="right" bgcolor="#a1ff00" style="color:black">     2.410</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.032</td>
+<td height="20" width="20" align="right" bgcolor="#64a500" style="color:black">     2.305</td>
+<td height="20" width="20" align="right" bgcolor="#50a500" style="color:black">     1.852</td>
+<td height="20" width="20" align="right" bgcolor="#5fa500" style="color:black">     2.197</td>
+<td height="20" width="20" align="right" bgcolor="#5da500" style="color:black">     2.139</td>
+<td height="20" width="20" align="right" bgcolor="#5da500" style="color:black">     2.148</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">015</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     7.612</td>
+<td height="20" width="20" align="right" bgcolor="#88a500" style="color:black">     3.131</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     1.996</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.876</td>
+<td height="20" width="20" align="right" bgcolor="#41a500" style="color:black">     1.506</td>
+<td height="20" width="20" align="right" bgcolor="#a55800" style="color:white">     5.577</td>
+<td height="20" width="20" align="right" bgcolor="#5fa500" style="color:black">     2.188</td>
+<td height="20" width="20" align="right" bgcolor="#4fa500" style="color:black">     1.828</td>
+<td height="20" width="20" align="right" bgcolor="#50a500" style="color:black">     1.848</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.037</td>
+<td height="20" width="20" align="right" bgcolor="#4ca500" style="color:black">     1.759</td>
+<td height="20" width="20" align="right" bgcolor="#78a500" style="color:black">     2.753</td>
+<td height="20" width="20" align="right" bgcolor="#5ca500" style="color:black">     2.113</td>
+<td height="20" width="20" align="right" bgcolor="#63a500" style="color:black">     2.271</td>
+<td height="20" width="20" align="right" bgcolor="#53a500" style="color:black">     1.917</td>
+<td height="20" width="20" align="right" bgcolor="#63a500" style="color:black">     2.285</td>
+<td height="20" width="20" align="right" bgcolor="#59a500" style="color:black">     2.058</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.020</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     2.001</td>
+<td height="20" width="20" align="right" bgcolor="#5aa500" style="color:black">     2.063</td>
+<td height="20" width="20" align="right" bgcolor="#59a500" style="color:black">     2.045</td>
+<td height="20" width="20" align="right" bgcolor="#5aa500" style="color:black">     2.078</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">016</td>
+<td height="20" width="20" align="right" bgcolor="#a55100" style="color:white">     5.736</td>
+<td height="20" width="20" align="right" bgcolor="#ffd200" style="color:black">     4.464</td>
+<td height="20" width="20" align="right" bgcolor="#a56f00" style="color:black">     5.054</td>
+<td height="20" width="20" align="right" bgcolor="#7da500" style="color:black">     2.872</td>
+<td height="20" width="20" align="right" bgcolor="#a51d00" style="color:white">     6.924</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     9.830</td>
+<td height="20" width="20" align="right" bgcolor="#ffdd00" style="color:black">     4.306</td>
+<td height="20" width="20" align="right" bgcolor="#fffe00" style="color:black">     3.803</td>
+<td height="20" width="20" align="right" bgcolor="#77a500" style="color:black">     2.732</td>
+<td height="20" width="20" align="right" bgcolor="#70a500" style="color:black">     2.572</td>
+<td height="20" width="20" align="right" bgcolor="#a57a00" style="color:black">     4.792</td>
+<td height="20" width="20" align="right" bgcolor="#ff8e00" style="color:black">     5.488</td>
+<td height="20" width="20" align="right" bgcolor="#6aa500" style="color:black">     2.431</td>
+<td height="20" width="20" align="right" bgcolor="#82a500" style="color:black">     2.989</td>
+<td height="20" width="20" align="right" bgcolor="#6ba500" style="color:black">     2.459</td>
+<td height="20" width="20" align="right" bgcolor="#5fa500" style="color:black">     2.184</td>
+<td height="20" width="20" align="right" bgcolor="#4ea500" style="color:black">     1.800</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.036</td>
+<td height="20" width="20" align="right" bgcolor="#5fa500" style="color:black">     2.185</td>
+<td height="20" width="20" align="right" bgcolor="#54a500" style="color:black">     1.928</td>
+<td height="20" width="20" align="right" bgcolor="#51a500" style="color:black">     1.866</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.879</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">017</td>
+<td height="20" width="20" align="right" bgcolor="#07a500" style="color:black">     0.167</td>
+<td height="20" width="20" align="right" bgcolor="#09a500" style="color:black">     0.200</td>
+<td height="20" width="20" align="right" bgcolor="#16a500" style="color:black">     0.520</td>
+<td height="20" width="20" align="right" bgcolor="#17ff00" style="color:black">     0.336</td>
+<td height="20" width="20" align="right" bgcolor="#2aa500" style="color:black">     0.973</td>
+<td height="20" width="20" align="right" bgcolor="#2ca500" style="color:black">     1.018</td>
+<td height="20" width="20" align="right" bgcolor="#0fff00" style="color:black">     0.229</td>
+<td height="20" width="20" align="right" bgcolor="#01a500" style="color:black">     0.022</td>
+<td height="20" width="20" align="right" bgcolor="#17ff00" style="color:black">     0.349</td>
+<td height="20" width="20" align="right" bgcolor="#21ff00" style="color:black">     0.499</td>
+<td height="20" width="20" align="right" bgcolor="#2aff00" style="color:black">     0.625</td>
+<td height="20" width="20" align="right" bgcolor="#0aff00" style="color:black">     0.149</td>
+<td height="20" width="20" align="right" bgcolor="#18ff00" style="color:black">     0.362</td>
+<td height="20" width="20" align="right" bgcolor="#1ba500" style="color:black">     0.622</td>
+<td height="20" width="20" align="right" bgcolor="#1fff00" style="color:black">     0.458</td>
+<td height="20" width="20" align="right" bgcolor="#19ff00" style="color:black">     0.378</td>
+<td height="20" width="20" align="right" bgcolor="#1dff00" style="color:black">     0.429</td>
+<td height="20" width="20" align="right" bgcolor="#1bff00" style="color:black">     0.404</td>
+<td height="20" width="20" align="right" bgcolor="#1eff00" style="color:black">     0.452</td>
+<td height="20" width="20" align="right" bgcolor="#1cff00" style="color:black">     0.412</td>
+<td height="20" width="20" align="right" bgcolor="#1cff00" style="color:black">     0.419</td>
+<td height="20" width="20" align="right" bgcolor="#1cff00" style="color:black">     0.416</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">018</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    15.079</td>
+<td height="20" width="20" align="right" bgcolor="#61ff00" style="color:black">     1.455</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     8.112</td>
+<td height="20" width="20" align="right" bgcolor="#a57e00" style="color:black">     4.700</td>
+<td height="20" width="20" align="right" bgcolor="#88ff00" style="color:black">     2.035</td>
+<td height="20" width="20" align="right" bgcolor="#ff7000" style="color:black">     5.926</td>
+<td height="20" width="20" align="right" bgcolor="#dfff00" style="color:black">     3.329</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     7.977</td>
+<td height="20" width="20" align="right" bgcolor="#a57600" style="color:black">     4.883</td>
+<td height="20" width="20" align="right" bgcolor="#a4ff00" style="color:black">     2.448</td>
+<td height="20" width="20" align="right" bgcolor="#ffd300" style="color:black">     4.448</td>
+<td height="20" width="20" align="right" bgcolor="#3dff00" style="color:black">     0.912</td>
+<td height="20" width="20" align="right" bgcolor="#b7ff00" style="color:black">     2.738</td>
+<td height="20" width="20" align="right" bgcolor="#68ff00" style="color:black">     1.556</td>
+<td height="20" width="20" align="right" bgcolor="#edff00" style="color:black">     3.544</td>
+<td height="20" width="20" align="right" bgcolor="#6dff00" style="color:black">     1.632</td>
+<td height="20" width="20" align="right" bgcolor="#b3ff00" style="color:black">     2.676</td>
+<td height="20" width="20" align="right" bgcolor="#d0ff00" style="color:black">     3.099</td>
+<td height="20" width="20" align="right" bgcolor="#c4ff00" style="color:black">     2.928</td>
+<td height="20" width="20" align="right" bgcolor="#b8ff00" style="color:black">     2.750</td>
+<td height="20" width="20" align="right" bgcolor="#bdff00" style="color:black">     2.828</td>
+<td height="20" width="20" align="right" bgcolor="#b0ff00" style="color:black">     2.624</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">019</td>
+<td height="20" width="20" align="right" bgcolor="#a54600" style="color:white">     5.978</td>
+<td height="20" width="20" align="right" bgcolor="#ffd200" style="color:black">     4.464</td>
+<td height="20" width="20" align="right" bgcolor="#9ea500" style="color:black">     3.645</td>
+<td height="20" width="20" align="right" bgcolor="#a5a000" style="color:black">     3.913</td>
+<td height="20" width="20" align="right" bgcolor="#ff0000" style="color:black">     8.479</td>
+<td height="20" width="20" align="right" bgcolor="#a55900" style="color:white">     5.546</td>
+<td height="20" width="20" align="right" bgcolor="#a58e00" style="color:black">     4.334</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    10.219</td>
+<td height="20" width="20" align="right" bgcolor="#a5a500" style="color:black">     3.817</td>
+<td height="20" width="20" align="right" bgcolor="#7fa500" style="color:black">     2.928</td>
+<td height="20" width="20" align="right" bgcolor="#9fa500" style="color:black">     3.665</td>
+<td height="20" width="20" align="right" bgcolor="#55a500" style="color:black">     1.961</td>
+<td height="20" width="20" align="right" bgcolor="#61a500" style="color:black">     2.242</td>
+<td height="20" width="20" align="right" bgcolor="#ff6800" style="color:black">     6.052</td>
+<td height="20" width="20" align="right" bgcolor="#5ea500" style="color:black">     2.165</td>
+<td height="20" width="20" align="right" bgcolor="#60a500" style="color:black">     2.218</td>
+<td height="20" width="20" align="right" bgcolor="#5ca500" style="color:black">     2.129</td>
+<td height="20" width="20" align="right" bgcolor="#59a500" style="color:black">     2.054</td>
+<td height="20" width="20" align="right" bgcolor="#62a500" style="color:black">     2.258</td>
+<td height="20" width="20" align="right" bgcolor="#54a500" style="color:black">     1.935</td>
+<td height="20" width="20" align="right" bgcolor="#56a500" style="color:black">     1.974</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.022</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">020</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     8.845</td>
+<td height="20" width="20" align="right" bgcolor="#ffd200" style="color:black">     4.464</td>
+<td height="20" width="20" align="right" bgcolor="#a2a500" style="color:black">     3.718</td>
+<td height="20" width="20" align="right" bgcolor="#a5a400" style="color:black">     3.834</td>
+<td height="20" width="20" align="right" bgcolor="#ff0000" style="color:black">     7.973</td>
+<td height="20" width="20" align="right" bgcolor="#a53b00" style="color:white">     6.246</td>
+<td height="20" width="20" align="right" bgcolor="#a59300" style="color:black">     4.229</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">    10.219</td>
+<td height="20" width="20" align="right" bgcolor="#a3a500" style="color:black">     3.758</td>
+<td height="20" width="20" align="right" bgcolor="#bfff00" style="color:black">     2.855</td>
+<td height="20" width="20" align="right" bgcolor="#87a500" style="color:black">     3.108</td>
+<td height="20" width="20" align="right" bgcolor="#55a500" style="color:black">     1.961</td>
+<td height="20" width="20" align="right" bgcolor="#5aa500" style="color:black">     2.082</td>
+<td height="20" width="20" align="right" bgcolor="#ff7200" style="color:black">     5.905</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     2.009</td>
+<td height="20" width="20" align="right" bgcolor="#95ff00" style="color:black">     2.228</td>
+<td height="20" width="20" align="right" bgcolor="#5aa500" style="color:black">     2.077</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.887</td>
+<td height="20" width="20" align="right" bgcolor="#5ea500" style="color:black">     2.173</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.888</td>
+<td height="20" width="20" align="right" bgcolor="#53a500" style="color:black">     1.917</td>
+<td height="20" width="20" align="right" bgcolor="#56a500" style="color:black">     1.980</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">021</td>
+<td height="20" width="20" align="right" bgcolor="#a55100" style="color:white">     5.736</td>
+<td height="20" width="20" align="right" bgcolor="#ffd200" style="color:black">     4.464</td>
+<td height="20" width="20" align="right" bgcolor="#a56f00" style="color:black">     5.054</td>
+<td height="20" width="20" align="right" bgcolor="#7da500" style="color:black">     2.872</td>
+<td height="20" width="20" align="right" bgcolor="#a51d00" style="color:white">     6.924</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     9.830</td>
+<td height="20" width="20" align="right" bgcolor="#ffdd00" style="color:black">     4.306</td>
+<td height="20" width="20" align="right" bgcolor="#fffe00" style="color:black">     3.803</td>
+<td height="20" width="20" align="right" bgcolor="#77a500" style="color:black">     2.732</td>
+<td height="20" width="20" align="right" bgcolor="#70a500" style="color:black">     2.572</td>
+<td height="20" width="20" align="right" bgcolor="#a57a00" style="color:black">     4.792</td>
+<td height="20" width="20" align="right" bgcolor="#ff8e00" style="color:black">     5.488</td>
+<td height="20" width="20" align="right" bgcolor="#6aa500" style="color:black">     2.431</td>
+<td height="20" width="20" align="right" bgcolor="#82a500" style="color:black">     2.989</td>
+<td height="20" width="20" align="right" bgcolor="#6ba500" style="color:black">     2.459</td>
+<td height="20" width="20" align="right" bgcolor="#5fa500" style="color:black">     2.184</td>
+<td height="20" width="20" align="right" bgcolor="#4ea500" style="color:black">     1.800</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.036</td>
+<td height="20" width="20" align="right" bgcolor="#5fa500" style="color:black">     2.185</td>
+<td height="20" width="20" align="right" bgcolor="#54a500" style="color:black">     1.928</td>
+<td height="20" width="20" align="right" bgcolor="#51a500" style="color:black">     1.866</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.879</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">022</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     7.612</td>
+<td height="20" width="20" align="right" bgcolor="#88a500" style="color:black">     3.131</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     1.996</td>
+<td height="20" width="20" align="right" bgcolor="#52a500" style="color:black">     1.876</td>
+<td height="20" width="20" align="right" bgcolor="#41a500" style="color:black">     1.506</td>
+<td height="20" width="20" align="right" bgcolor="#a55800" style="color:white">     5.577</td>
+<td height="20" width="20" align="right" bgcolor="#5fa500" style="color:black">     2.188</td>
+<td height="20" width="20" align="right" bgcolor="#4fa500" style="color:black">     1.828</td>
+<td height="20" width="20" align="right" bgcolor="#50a500" style="color:black">     1.848</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.037</td>
+<td height="20" width="20" align="right" bgcolor="#4ca500" style="color:black">     1.759</td>
+<td height="20" width="20" align="right" bgcolor="#78a500" style="color:black">     2.753</td>
+<td height="20" width="20" align="right" bgcolor="#5ca500" style="color:black">     2.113</td>
+<td height="20" width="20" align="right" bgcolor="#63a500" style="color:black">     2.271</td>
+<td height="20" width="20" align="right" bgcolor="#53a500" style="color:black">     1.917</td>
+<td height="20" width="20" align="right" bgcolor="#63a500" style="color:black">     2.285</td>
+<td height="20" width="20" align="right" bgcolor="#59a500" style="color:black">     2.058</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.020</td>
+<td height="20" width="20" align="right" bgcolor="#57a500" style="color:black">     2.001</td>
+<td height="20" width="20" align="right" bgcolor="#5aa500" style="color:black">     2.063</td>
+<td height="20" width="20" align="right" bgcolor="#59a500" style="color:black">     2.045</td>
+<td height="20" width="20" align="right" bgcolor="#5aa500" style="color:black">     2.078</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">023</td>
+<td height="20" width="20" align="right" bgcolor="#a55300" style="color:white">     5.686</td>
+<td height="20" width="20" align="right" bgcolor="#ffd200" style="color:black">     4.464</td>
+<td height="20" width="20" align="right" bgcolor="#a58700" style="color:black">     4.497</td>
+<td height="20" width="20" align="right" bgcolor="#88a500" style="color:black">     3.120</td>
+<td height="20" width="20" align="right" bgcolor="#a53f00" style="color:white">     6.153</td>
+<td height="20" width="20" align="right" bgcolor="#a50000" style="color:white">     9.308</td>
+<td height="20" width="20" align="right" bgcolor="#ffcf00" style="color:black">     4.503</td>
+<td height="20" width="20" align="right" bgcolor="#fffe00" style="color:black">     3.803</td>
+<td height="20" width="20" align="right" bgcolor="#82a500" style="color:black">     2.982</td>
+<td height="20" width="20" align="right" bgcolor="#59a500" style="color:black">     2.038</td>
+<td height="20" width="20" align="right" bgcolor="#a59900" style="color:black">     4.074</td>
+<td height="20" width="20" align="right" bgcolor="#ff8e00" style="color:black">     5.488</td>
+<td height="20" width="20" align="right" bgcolor="#74a500" style="color:black">     2.675</td>
+<td height="20" width="20" align="right" bgcolor="#6da500" style="color:black">     2.501</td>
+<td height="20" width="20" align="right" bgcolor="#53a500" style="color:black">     1.907</td>
+<td height="20" width="20" align="right" bgcolor="#a1ff00" style="color:black">     2.410</td>
+<td height="20" width="20" align="right" bgcolor="#58a500" style="color:black">     2.032</td>
+<td height="20" width="20" align="right" bgcolor="#64a500" style="color:black">     2.305</td>
+<td height="20" width="20" align="right" bgcolor="#50a500" style="color:black">     1.852</td>
+<td height="20" width="20" align="right" bgcolor="#5fa500" style="color:black">     2.197</td>
+<td height="20" width="20" align="right" bgcolor="#5da500" style="color:black">     2.139</td>
+<td height="20" width="20" align="right" bgcolor="#5da500" style="color:black">     2.148</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">024</td>
+<td height="20" width="20" align="right" bgcolor="#2da500" style="color:black">     1.032</td>
+<td height="20" width="20" align="right" bgcolor="#39a500" style="color:black">     1.322</td>
+<td height="20" width="20" align="right" bgcolor="#34a500" style="color:black">     1.196</td>
+<td height="20" width="20" align="right" bgcolor="#15a500" style="color:black">     0.479</td>
+<td height="20" width="20" align="right" bgcolor="#31a500" style="color:black">     1.123</td>
+<td height="20" width="20" align="right" bgcolor="#1fa500" style="color:black">     0.706</td>
+<td height="20" width="20" align="right" bgcolor="#1aa500" style="color:black">     0.595</td>
+<td height="20" width="20" align="right" bgcolor="#2ea500" style="color:black">     1.054</td>
+<td height="20" width="20" align="right" bgcolor="#16a500" style="color:black">     0.501</td>
+<td height="20" width="20" align="right" bgcolor="#0da500" style="color:black">     0.306</td>
+<td height="20" width="20" align="right" bgcolor="#19a500" style="color:black">     0.574</td>
+<td height="20" width="20" align="right" bgcolor="#28a500" style="color:black">     0.933</td>
+<td height="20" width="20" align="right" bgcolor="#0dff00" style="color:black">     0.189</td>
+<td height="20" width="20" align="right" bgcolor="#28a500" style="color:black">     0.912</td>
+<td height="20" width="20" align="right" bgcolor="#0aff00" style="color:black">     0.151</td>
+<td height="20" width="20" align="right" bgcolor="#12a500" style="color:black">     0.427</td>
+<td height="20" width="20" align="right" bgcolor="#08ff00" style="color:black">     0.117</td>
+<td height="20" width="20" align="right" bgcolor="#04ff00" style="color:black">     0.061</td>
+<td height="20" width="20" align="right" bgcolor="#06ff00" style="color:black">     0.085</td>
+<td height="20" width="20" align="right" bgcolor="#06ff00" style="color:black">     0.095</td>
+<td height="20" width="20" align="right" bgcolor="#05ff00" style="color:black">     0.070</td>
+<td height="20" width="20" align="right" bgcolor="#09ff00" style="color:black">     0.128</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">025</td>
+<td height="20" width="20" align="right" bgcolor="#2da500" style="color:black">     1.044</td>
+<td height="20" width="20" align="right" bgcolor="#39a500" style="color:black">     1.322</td>
+<td height="20" width="20" align="right" bgcolor="#36a500" style="color:black">     1.242</td>
+<td height="20" width="20" align="right" bgcolor="#16a500" style="color:black">     0.502</td>
+<td height="20" width="20" align="right" bgcolor="#31a500" style="color:black">     1.123</td>
+<td height="20" width="20" align="right" bgcolor="#1fa500" style="color:black">     0.720</td>
+<td height="20" width="20" align="right" bgcolor="#1aa500" style="color:black">     0.599</td>
+<td height="20" width="20" align="right" bgcolor="#2ea500" style="color:black">     1.054</td>
+<td height="20" width="20" align="right" bgcolor="#17a500" style="color:black">     0.525</td>
+<td height="20" width="20" align="right" bgcolor="#0da500" style="color:black">     0.299</td>
+<td height="20" width="20" align="right" bgcolor="#19a500" style="color:black">     0.574</td>
+<td height="20" width="20" align="right" bgcolor="#28a500" style="color:black">     0.933</td>
+<td height="20" width="20" align="right" bgcolor="#0dff00" style="color:black">     0.191</td>
+<td height="20" width="20" align="right" bgcolor="#28a500" style="color:black">     0.924</td>
+<td height="20" width="20" align="right" bgcolor="#0bff00" style="color:black">     0.159</td>
+<td height="20" width="20" align="right" bgcolor="#12a500" style="color:black">     0.426</td>
+<td height="20" width="20" align="right" bgcolor="#07ff00" style="color:black">     0.109</td>
+<td height="20" width="20" align="right" bgcolor="#05ff00" style="color:black">     0.071</td>
+<td height="20" width="20" align="right" bgcolor="#05ff00" style="color:black">     0.074</td>
+<td height="20" width="20" align="right" bgcolor="#06ff00" style="color:black">     0.090</td>
+<td height="20" width="20" align="right" bgcolor="#04ff00" style="color:black">     0.064</td>
+<td height="20" width="20" align="right" bgcolor="#08ff00" style="color:black">     0.123</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">026</td>
+<td height="20" width="20" align="right" bgcolor="#2da500" style="color:black">     1.032</td>
+<td height="20" width="20" align="right" bgcolor="#39a500" style="color:black">     1.322</td>
+<td height="20" width="20" align="right" bgcolor="#34a500" style="color:black">     1.196</td>
+<td height="20" width="20" align="right" bgcolor="#15a500" style="color:black">     0.479</td>
+<td height="20" width="20" align="right" bgcolor="#31a500" style="color:black">     1.123</td>
+<td height="20" width="20" align="right" bgcolor="#1fa500" style="color:black">     0.706</td>
+<td height="20" width="20" align="right" bgcolor="#1aa500" style="color:black">     0.595</td>
+<td height="20" width="20" align="right" bgcolor="#2ea500" style="color:black">     1.054</td>
+<td height="20" width="20" align="right" bgcolor="#16a500" style="color:black">     0.501</td>
+<td height="20" width="20" align="right" bgcolor="#0da500" style="color:black">     0.306</td>
+<td height="20" width="20" align="right" bgcolor="#19a500" style="color:black">     0.574</td>
+<td height="20" width="20" align="right" bgcolor="#28a500" style="color:black">     0.933</td>
+<td height="20" width="20" align="right" bgcolor="#0dff00" style="color:black">     0.189</td>
+<td height="20" width="20" align="right" bgcolor="#28a500" style="color:black">     0.912</td>
+<td height="20" width="20" align="right" bgcolor="#0aff00" style="color:black">     0.151</td>
+<td height="20" width="20" align="right" bgcolor="#12a500" style="color:black">     0.427</td>
+<td height="20" width="20" align="right" bgcolor="#08ff00" style="color:black">     0.117</td>
+<td height="20" width="20" align="right" bgcolor="#04ff00" style="color:black">     0.061</td>
+<td height="20" width="20" align="right" bgcolor="#06ff00" style="color:black">     0.085</td>
+<td height="20" width="20" align="right" bgcolor="#06ff00" style="color:black">     0.095</td>
+<td height="20" width="20" align="right" bgcolor="#05ff00" style="color:black">     0.070</td>
+<td height="20" width="20" align="right" bgcolor="#09ff00" style="color:black">     0.128</td>
+</tr>
+<tr class="item"><td height="20" width="20" align="left">027</td>
+<td height="20" width="20" align="right" bgcolor="#2da500" style="color:black">     1.044</td>
+<td height="20" width="20" align="right" bgcolor="#39a500" style="color:black">     1.322</td>
+<td height="20" width="20" align="right" bgcolor="#36a500" style="color:black">     1.242</td>
+<td height="20" width="20" align="right" bgcolor="#16a500" style="color:black">     0.502</td>
+<td height="20" width="20" align="right" bgcolor="#31a500" style="color:black">     1.123</td>
+<td height="20" width="20" align="right" bgcolor="#1fa500" style="color:black">     0.720</td>
+<td height="20" width="20" align="right" bgcolor="#1aa500" style="color:black">     0.599</td>
+<td height="20" width="20" align="right" bgcolor="#2ea500" style="color:black">     1.054</td>
+<td height="20" width="20" align="right" bgcolor="#17a500" style="color:black">     0.525</td>
+<td height="20" width="20" align="right" bgcolor="#0da500" style="color:black">     0.299</td>
+<td height="20" width="20" align="right" bgcolor="#19a500" style="color:black">     0.574</td>
+<td height="20" width="20" align="right" bgcolor="#28a500" style="color:black">     0.933</td>
+<td height="20" width="20" align="right" bgcolor="#0dff00" style="color:black">     0.191</td>
+<td height="20" width="20" align="right" bgcolor="#28a500" style="color:black">     0.924</td>
+<td height="20" width="20" align="right" bgcolor="#0bff00" style="color:black">     0.159</td>
+<td height="20" width="20" align="right" bgcolor="#12a500" style="color:black">     0.426</td>
+<td height="20" width="20" align="right" bgcolor="#07ff00" style="color:black">     0.109</td>
+<td height="20" width="20" align="right" bgcolor="#05ff00" style="color:black">     0.071</td>
+<td height="20" width="20" align="right" bgcolor="#05ff00" style="color:black">     0.074</td>
+<td height="20" width="20" align="right" bgcolor="#06ff00" style="color:black">     0.090</td>
+<td height="20" width="20" align="right" bgcolor="#04ff00" style="color:black">     0.064</td>
+<td height="20" width="20" align="right" bgcolor="#08ff00" style="color:black">     0.123</td>
+</tr>
+</table>
+</html>

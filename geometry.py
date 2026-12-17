@@ -7,6 +7,7 @@ import os
 
 c = Color()
 MIN_COLOR_LIMIT = 0.001
+OVERSTRESS_BRIGHTNESS = 0.65
 
 def quad_color_limit(quads, field, frames):
 	"""Use the same scale on both surfaces of a plate."""
@@ -1246,10 +1247,7 @@ def rainbow(force, overstress, viz_boundaries, viz_scale):
 		h = 0
 	s = 1
 	
-	if overstress == True:
-		v = 0.25
-	else:
-		v = 1.0
+	v = OVERSTRESS_BRIGHTNESS if overstress else 1.0
 	
 	c.hsv = h,s,v
 	return [c.r, c.g, c.b, 1.0]
@@ -1262,10 +1260,7 @@ def red_blue(force, overstress, viz_boundaries, viz_scale):
 	
 	s = 1
 	
-	if overstress == True:
-		v = 0.25
-	else:
-		v = 1.0
+	v = OVERSTRESS_BRIGHTNESS if overstress else 1.0
 	
 	c.hsv = h,s,v
 	return [c.r, c.g, c.b, 1.0]

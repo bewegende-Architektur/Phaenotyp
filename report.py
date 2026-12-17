@@ -325,6 +325,13 @@ def create_matrix(col, row):
 
 	return matrix
 
+def _report_ink(rgb):
+	"""Choose the higher-contrast text color for an sRGB cell background."""
+	linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055)**2.4 for c in rgb]
+	luminance = sum(w * c for w, c in zip((.2126, .7152, .0722), linear))
+	return "black" if luminance > .179 else "white"
+
+
 def _write_results(file, elements, matrix, utilization=False, limit=None):
 	"""Use the active viewport limit where applicable, otherwise scale the page."""
 	scale = bpy.context.scene.phaenotyp.viz_scale / 100
@@ -337,7 +344,7 @@ def _write_results(file, elements, matrix, utilization=False, limit=None):
 		for value, overstress in row:
 			r, g, b, _ = geometry.rainbow(value - center, overstress, limit, scale)
 			color = rgb_to_hex(tuple(int(channel * 255) for channel in (r, g, b)))
-			ink = "white" if .299*r + .587*g + .114*b < .5 else "black"
+			ink = _report_ink((r, g, b))
 			file.write(f'<td height="20" width="20" align="right" bgcolor="#{color}" '
 					   f'style="color:{ink}">{value:10.3f}</td>\n')
 		file.write("</tr>\n")
