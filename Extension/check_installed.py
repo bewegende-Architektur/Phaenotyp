@@ -12,12 +12,14 @@ import subprocess
 import sys
 import tempfile
 import threading
+import tomllib
 
 import addon_utils
 import bpy
 import numpy as np
 
-name = 'bl_ext.phaenotyp_test.phaenotyp'
+manifest = tomllib.loads(Path(__file__).with_name('blender_manifest.toml').read_text(encoding='utf-8'))
+name = f'bl_ext.phaenotyp_test.{manifest["id"]}'
 addon = importlib.import_module(name)
 assert addon_utils.check(name)[1]
 assert not bpy.app.online_access

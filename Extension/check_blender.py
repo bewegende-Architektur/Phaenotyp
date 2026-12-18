@@ -16,13 +16,13 @@ host = {'Linux': 'linux_x64', 'Windows': 'windows_x64', 'Darwin': 'macos_arm64'}
 archive = folder / f'{manifest["id"]}-{manifest["version"]}-{host}.zip' 
 with tempfile.TemporaryDirectory(prefix='phaenotyp-smoke-') as tmp:
     directory = pathlib.Path(tmp)
-    source = directory / 'phaenotyp'
+    source = directory / manifest['id']
     with zipfile.ZipFile(archive) as package:
         package.extractall(source)
     parent = types.ModuleType('extension_test_repository')
     parent.__path__ = [tmp]
     sys.modules[parent.__name__] = parent
-    name = 'extension_test_repository.phaenotyp'
+    name = f'{parent.__name__}.{manifest["id"]}'
     spec = importlib.util.spec_from_file_location(name, source / '__init__.py', submodule_search_locations=[str(source)])
     addon = importlib.util.module_from_spec(spec)
     sys.modules[name] = addon

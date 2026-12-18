@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
-id = "phaenotyp"
-name = "Phänotyp"
+id = "phaenotyp_architecture"
+name = "Phänotyp Architecture"
 version = "0.4.3"
 tagline = "Genetic algorithm for architectural structures"
 type = "add-on"

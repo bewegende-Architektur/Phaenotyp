@@ -23,6 +23,8 @@ def main():
     manifest_path = output / "blender_manifest.toml"
     manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
     info = ast.literal_eval(ast.parse((root / "__init__.py").read_text()).body[0].value)
+    assert manifest["id"] == info["id"]
+    assert manifest["name"] == info["name"]
     assert manifest["version"] == ".".join(map(str, info["version"]))
     assert manifest["blender_version_min"] == ".".join(map(str, info["blender"]))
     blender = os.environ.get("BLENDER", "blender")

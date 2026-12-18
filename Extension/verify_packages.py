@@ -35,6 +35,9 @@ for platform in manifest['platforms']:
     metadata = {}
     with zipfile.ZipFile(archive) as package:
         built = tomllib.loads(package.read('blender_manifest.toml').decode())
+        assert built['id'] == manifest['id']
+        assert built['name'] == manifest['name']
+        assert built['version'] == manifest['version']
         generated = built['build']['generated']
         assert generated['platforms'] == [platform]
         for path in generated['wheels']:

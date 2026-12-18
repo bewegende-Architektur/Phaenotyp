@@ -1,6 +1,6 @@
 bl_info = {
-	"id": "phaenotyp",
-	"name": "Phänotyp",
+	"id": "phaenotyp_architecture",
+	"name": "Phänotyp Architecture",
 	"description": "Genetic algorithm for architectural structures",
 	"author": "bewegende Architektur e.U. and Karl Deix",
 	"version": (0,4,3),

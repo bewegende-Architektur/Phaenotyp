@@ -47,13 +47,16 @@ Geometrical runs skip the structural solver, section sizing and stress displays.
 Saved candidates determine the shape key values of their frames. With candidates stored, Geometrical animation pauses Wool and the other cumulative transformations. Use a separate model copy without a saved search to test a free simulation.
 
 ## Installation
-For the experimental Blender Extension build (Blender 5.3 / Python 3.13),
+For the experimental **Phänotyp Architecture** Blender Extension build (Blender 5.3 / Python 3.13),
 choose the ZIP for your platform via **Edit / Preferences / Get Extensions /
 Install from Disk**:
 
-- Windows x64: `Extension/phaenotyp-0.4.3-windows_x64.zip`
-- Linux x64: `Extension/phaenotyp-0.4.3-linux_x64.zip`
-- macOS Apple Silicon: `Extension/phaenotyp-0.4.3-macos_arm64.zip`
+- Windows x64: `Extension/phaenotyp_architecture-0.4.3-windows_x64.zip`
+- Linux x64: `Extension/phaenotyp_architecture-0.4.3-linux_x64.zip`
+- macOS Apple Silicon: `Extension/phaenotyp_architecture-0.4.3-macos_arm64.zip`
+
+If you installed a test build with the previous ID `phaenotyp`, disable it
+before enabling `phaenotyp_architecture`. Both register the same Blender operators.
 
 Keep the ZIP intact. Bayesian optimization and plotting dependencies are bundled
 as wheels and work offline; there is no Pip install

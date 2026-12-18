@@ -1,8 +1,10 @@
-Phänotyp – Extension-Testversion mit Bayes-Wheels
-Stand: 04.12.2026, Blender 5.3.0 unter Linux x64
+Phänotyp Architecture – Extension-Testversion mit Bayes-Wheels
+Stand: 18.12.2026, Blender 5.3.0 unter Linux x64
 
 Ergebnis
 ========
+Alle drei Pakete verwenden die Extension-ID phaenotyp_architecture.
+Vor dem Aktivieren die ältere Testversion mit der ID phaenotyp deaktivieren.
 Die ZIP-Installation mit gebündelten Wheels funktioniert offline. Bayes,
 PNG-Ausgabe, der lokale Fortschrittsserver und der PyNite-Worker wurden geprüft.
 Blender meldet keine Policy-Warnungen mehr zu globalen PyNite-Modulen oder
@@ -28,7 +30,7 @@ Windows und macOS stehen noch aus; die Plattformpakete sind formal validiert.
   richtet sie bei der ZIP-Installation ein. Kein Download zur Laufzeit.
 - Blenders NumPy 2.3.4 wird verwendet, kein NumPy-Wheel wird mitgeliefert.
 - Alle Phänotyp- und internen PyNite-Importe sind relativ. Blender lädt PyNite
-  nur unter bl_ext.<repository>.phaenotyp.Pynite.
+  nur unter bl_ext.<repository>.phaenotyp_architecture.Pynite.
 - model_io.py ordnet beim Einlesen selbst erzeugter temporärer Pickle-Dateien
   die PyNite-Klassennamen zwischen Blender und eigenständigem Worker zu.
   Keine globalen Modul-Aliase, keine sys.path-Manipulation in Blender.
@@ -44,9 +46,9 @@ benennt build.py bl_info in _legacy_info um; das Manifest liefert die Metadaten.
 
 Dateien und Verwendung
 ======================
-phaenotyp-0.4.3-linux_x64.zip: Linux-Testpaket.
-phaenotyp-0.4.3-windows_x64.zip: Windows-x64-Testpaket.
-phaenotyp-0.4.3-macos_arm64.zip: Apple-Silicon-Testpaket.
+phaenotyp_architecture-0.4.3-linux_x64.zip: Linux-Testpaket.
+phaenotyp_architecture-0.4.3-windows_x64.zip: Windows-x64-Testpaket.
+phaenotyp_architecture-0.4.3-macos_arm64.zip: Apple-Silicon-Testpaket.
 PLATTFORMEN.txt: Zuordnung, Upload-Hinweise und Teststatus.
 blender_manifest.toml: Extension-Metadaten und Wheel-Liste.
 wheels/: 32 Wheel-Dateien für 18 Pakete auf drei Plattformen.
