@@ -13,6 +13,7 @@ import zipfile
 folder = Path(__file__).resolve().parent
 root = folder.parent
 summaries = {
+ 'pynitefea': 'MIT',
  'bayesian-optimization': 'MIT', 'cloudpickle': 'BSD-3-Clause', 'colorama': 'BSD-3-Clause',
  'contourpy': 'BSD-3-Clause', 'cycler': 'BSD-3-Clause',
  'fonttools': 'MIT; additional embedded component licenses in LICENSE.external',
@@ -27,14 +28,14 @@ summaries = {
 }
 lines = [
  'Phänotyp - Third-party notices and component inventory',
- 'Inventory date: 2026-12-04', '',
+ 'Inventory date: 2026-12-19', '',
  'Phänotyp Python code: GPL-3.0-or-later; full text in LICENCE.md.',
  'Project authors: bewegende Architektur e.U. and Karl Deix.',
  'Original setup.blend: CC0-1.0; see ASSET-LICENSE.txt.',
  'Third-party components retain their own licenses. They are NOT relicensed as CC0.', '',
- 'Vendored PyNiteFEA 3.2.0',
- 'Copyright (c) 2018 D. Craig Brinck; MIT license in Pynite/LICENSE.',
- 'Source and integration changes: Pynite/VENDORED.md.',
+ 'Local PyNiteFEA solver wheel based on 3.2.0',
+ 'Copyright (c) 2018 D. Craig Brinck; MIT license included in the wheel.',
+ 'Integration changes in wheel METADATA. Optional PDF reporting omitted.',
  'Upstream: https://github.com/JWock82/Pynite', '',
  'Sorttable 2 (2007), Stuart Langridge',
  'Upstream license: LICENSES/Sorttable.txt (original HTML also retained).',
@@ -42,7 +43,7 @@ lines = [
  'LICENSES/Sorttable-Dean-Edwards-MIT.txt. Original JS notices are retained.',
  'Upstream: https://www.kryogenix.org/code/browser/sorttable/', '',
  'The README also acknowledges algorithm and material-reference sources.', '',
- 'Unmodified bundled Python wheels',
+ 'Bundled Python wheels',
  '================================',
  'Each entry identifies the version, original metadata and full license files.',
  'License summaries do not replace the original notices, including exceptions',
@@ -91,7 +92,7 @@ for wheel in sorted((folder / 'wheels').glob('*.whl')):
             'sha256': hashlib.sha256(wheel.read_bytes()).hexdigest(),
             'license_summary': summaries[name.lower()], 'metadata_author': author,
             'metadata_file': (destination / 'METADATA').relative_to(root).as_posix(),
-            'upstream': f'https://pypi.org/project/{name}/{version}/',
+            'upstream': 'https://pypi.org/project/PyNiteFEA/3.2.0/' if name.lower() == 'pynitefea' else f'https://pypi.org/project/{name}/{version}/',
             'original_notice_paths': notices, 'copied_notice_paths': copies,
             'bundled_asset_paths': assets,
         }

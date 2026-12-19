@@ -1,5 +1,5 @@
 Phänotyp Architecture – Extension-Testversion mit Bayes-Wheels
-Stand: 18.12.2026, Blender 5.3.0 unter Linux x64
+Stand: 19.12.2026, Blender 5.3.0 unter Linux x64
 
 Ergebnis
 ========
@@ -8,7 +8,7 @@ Vor dem Aktivieren die ältere Testversion mit der ID phaenotyp deaktivieren.
 Die ZIP-Installation mit gebündelten Wheels funktioniert offline. Bayes,
 PNG-Ausgabe, der lokale Fortschrittsserver und der PyNite-Worker wurden geprüft.
 Blender meldet keine Policy-Warnungen mehr zu globalen PyNite-Modulen oder
-zum Suchpfad. Eine Moderationsfreigabe wurde nicht beantragt.
+zum Suchpfad. Überarbeitung nach dem ersten Review.
 
 Diese Testversion wird für Linux x64, Windows x64 und macOS Apple Silicon
 paketiert, jeweils für Blender 5.3 / CPython 3.13. Das Manifest begrenzt die
@@ -29,14 +29,13 @@ Windows und macOS stehen noch aus; die Plattformpakete sind formal validiert.
 - Abhängigkeiten sind als Wheels im ZIP und Manifest enthalten. Blender
   richtet sie bei der ZIP-Installation ein. Kein Download zur Laufzeit.
 - Blenders NumPy 2.3.4 wird verwendet, kein NumPy-Wheel wird mitgeliefert.
-- Alle Phänotyp- und internen PyNite-Importe sind relativ. Blender lädt PyNite
-  nur unter bl_ext.<repository>.phaenotyp_architecture.Pynite.
-- model_io.py ordnet beim Einlesen selbst erzeugter temporärer Pickle-Dateien
-  die PyNite-Klassennamen zwischen Blender und eigenständigem Worker zu.
-  Keine globalen Modul-Aliase, keine sys.path-Manipulation in Blender.
-- Für den SciPy-Worker wird das Wheel-Verzeichnis ausschließlich an dessen
-  Prozessumgebung weitergegeben. Der Pool startet höchstens so viele Prozesse
-  wie Modelle anstehen.
+- Extension/pynite_wheel.py baut PyNiteFEA 3.2.0+phaenotyp.1 aus dem
+  lokalen Pynite-Quellordner ohne Reporting.py und Reportvorlagen.
+  Die Extension importiert Pynite aus dem installierten Wheel.
+- Der Worker erhält bpy.app.python_args und das Wheel-Verzeichnis als
+  Argument. Nur im separaten Prozess wird der Suchpfad ergänzt.
+- Die Modusauswahl nutzt eine feste Funktionstabelle. Der Fortschrittsserver
+  läuft über Blenders Timer. Die unbenutzten Thread- und Queue-Importe entfallen.
 - ConstantLiar hatte einen ungültigen verschachtelten Konstruktor; verwendet
   jetzt ExpectedImprovement als Basis. Alle vier Acquisition-Typen geprüft.
 
@@ -46,13 +45,13 @@ benennt build.py bl_info in _legacy_info um; das Manifest liefert die Metadaten.
 
 Dateien und Verwendung
 ======================
-phaenotyp_architecture-0.4.3-linux_x64.zip: Linux-Testpaket.
-phaenotyp_architecture-0.4.3-windows_x64.zip: Windows-x64-Testpaket.
-phaenotyp_architecture-0.4.3-macos_arm64.zip: Apple-Silicon-Testpaket.
+phaenotyp_architecture-0.4.4-linux_x64.zip: Linux-Testpaket.
+phaenotyp_architecture-0.4.4-windows_x64.zip: Windows-x64-Testpaket.
+phaenotyp_architecture-0.4.4-macos_arm64.zip: Apple-Silicon-Testpaket.
 PLATTFORMEN.txt: Zuordnung, Upload-Hinweise und Teststatus.
 blender_manifest.toml: Extension-Metadaten und Wheel-Liste.
-wheels/: 32 Wheel-Dateien für 18 Pakete auf drei Plattformen.
-Jedes fertige ZIP enthält genau 18 passende Wheels, keine fremden Architekturen.
+wheels/: 33 Wheel-Dateien für 19 Pakete auf drei Plattformen.
+Jedes fertige ZIP enthält genau 19 passende Wheels, keine fremden Architekturen.
 wheel-targets.json: Python-Version und Plattform-Tags für den Download.
 requirements-wheels.txt: festgehaltene Paketversionen für Build-Downloads.
 WHEELS-SHA256SUMS: Prüfsummen der mitgelieferten Wheels.
@@ -77,14 +76,14 @@ Manuelle Installation:
 3. Das zum Rechner passende ZIP aus Extension/ unverändert auswählen und aktivieren.
 4. Kein separater Install-Schritt für Bayes erforderlich.
 5. Fortschritt über die bestehende Funktion öffnen: http://127.0.0.1:8888/.
-Die aktuelle Testversion ist 0.4.3.
+Die aktuelle Testversion ist 0.4.4.
 
 Bestandene Prüfungen
 ===================
 - Syntaxprüfung aller verpackten Python-Dateien, ZIP-Integrität und Pflichtdateien.
 - Offizieller Blender-Build mit --split-platforms und Manifest-/Archivvalidierung
   aller drei ZIPs. Gleiche Extension-ID/Version, eindeutige Plattform pro Paket;
-  jeweils genau 18 passende Abhängigkeiten, keine doppelten Paketversionen und
+  jeweils genau 19 passende Abhängigkeiten, keine doppelten Paketversionen und
   kein zusätzliches NumPy. Bytes der Wheels unverändert gegen Quelldateien geprüft.
 - Installation und Aktivierung aus dem ZIP im isolierten Profil, offline,
   ohne Python-User-Site. Keine Änderungen am normalen Blender-Profil.
@@ -112,9 +111,9 @@ Grenzen und offene Einreichungspunkte
 - Native Funktionstests auf Windows/macOS sowie weitere Blender-/Python-Versionen sind noch offen.
 - setup.blend ist jetzt mit Freigabe des Erstellers vom 04.12.2026 unter
   CC0-1.0 dokumentiert (ASSET-LICENSE.txt und vollständiger CC0-Text).
-- 32 Wheels für 18 Pakete wurden inventarisiert. 66 Original-Notice-/Lizenz-
-  Dateien und 32 Original-Metadatendateien sind zusätzlich unter LICENSES/
-  lesbar abgelegt. Die Wheel-Dateien selbst bleiben unverändert.
+- 33 Wheels für 19 Pakete wurden inventarisiert. 67 Original-Notice-/Lizenz-
+  Dateien und 33 Original-Metadatendateien sind zusätzlich unter LICENSES/
+  lesbar abgelegt. Die heruntergeladenen Wheels bleiben unverändert.
   THIRD-PARTY-NOTICES.txt ordnet Pakete, Versionen, Quellen und Lizenzpfade zu.
   Das Manifest nennt die Haupturheber und eingebettete Komponenten.
   Sorttables Original-Lizenzseite sowie der MIT-Text für Dean Edwards'

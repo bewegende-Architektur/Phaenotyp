@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pynite_wheel import build_solver
 
 folder = Path(__file__).resolve().parent
 expected = dict(line.split(maxsplit=1)[::-1] for line in
@@ -25,6 +26,7 @@ with tempfile.TemporaryDirectory(prefix='phaenotyp-wheel-download-') as tmp:
             command += ['--platform', tag]
         command += ['--requirement', str(folder / 'requirements-wheels.txt')]
         subprocess.run(command, check=True)
+    build_solver(Path(tmp))
     for relative, digest in expected.items():
         source = Path(tmp) / Path(relative).name
         if hashlib.sha256(source.read_bytes()).hexdigest() != digest:

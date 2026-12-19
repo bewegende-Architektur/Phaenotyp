@@ -1,13 +1,13 @@
-Phänotyp Architecture 0.4.3 – Plattformpakete für Blender 5.3 / CPython 3.13
+Phänotyp Architecture 0.4.4 – Plattformpakete für Blender 5.3 / CPython 3.13
 
 Datei                                                 Plattform              Teststatus
-phaenotyp_architecture-0.4.3-linux_x64.zip            Linux x64              Funktionstest bestanden
-phaenotyp_architecture-0.4.3-windows_x64.zip          Windows x64            Paket validiert; nativ testen
-phaenotyp_architecture-0.4.3-macos_arm64.zip          macOS Apple Silicon    Paket validiert; nativ testen
+phaenotyp_architecture-0.4.4-linux_x64.zip            Linux x64              Funktionstest bestanden
+phaenotyp_architecture-0.4.4-windows_x64.zip          Windows x64            Paket validiert; nativ testen
+phaenotyp_architecture-0.4.4-macos_arm64.zip          macOS Apple Silicon    Paket validiert; nativ testen
 
 Alle drei Pakete enthalten denselben Phänotyp-Code, dieselbe Extension-ID
-"phaenotyp_architecture" und dieselbe Version "0.4.3". Nur die Wheels unterscheiden sich.
-Jedes ZIP enthält genau die 18 benötigten Pakete für seine Plattform.
+"phaenotyp_architecture" und dieselbe Version "0.4.4". Nur die Wheels unterscheiden sich.
+Jedes ZIP enthält genau die 19 benötigten Pakete für seine Plattform.
 Blenders NumPy wird weiterverwendet; kein Pip-Installer und kein Download
 von Bibliotheken bei der Nutzung.
 

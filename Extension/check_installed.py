@@ -11,7 +11,6 @@ import socket
 import subprocess
 import sys
 import tempfile
-import threading
 import tomllib
 
 import addon_utils
@@ -23,8 +22,11 @@ name = f'bl_ext.phaenotyp_test.{manifest["id"]}'
 addon = importlib.import_module(name)
 assert addon_utils.check(name)[1]
 assert not bpy.app.online_access
-assert 'Pynite' not in sys.modules
-assert not any(key.startswith('Pynite.') for key in sys.modules)
+import Pynite
+wheel_site = Path(Pynite.__file__).parent.parent
+assert not (Path(addon.__file__).parent / 'Pynite').exists()
+assert not (wheel_site / 'Pynite' / 'Reporting.py').exists()
+assert addon.calculation.FEModel3D is Pynite.FEModel3D
 assert str(Path(addon.__file__).parent) not in sys.path
 addon.basics.check_external_libs()
 assert addon.basics.external_libs_loaded
@@ -97,9 +99,9 @@ with tempfile.TemporaryDirectory(prefix='phaenotyp-installed-check-') as tmp:
         addon.calculation.run_mp({'1': model})
         assert set(addon.basics.feas) == {'1'}
         solved = addon.basics.feas['1']
-        assert type(solved).__module__.startswith(name + '.Pynite.')
+        assert type(solved).__module__.startswith('Pynite.')
         assert abs(solved.nodes['N2'].DY['Combo 1'] + 1000 / (3 * 200e9 * 1e-5)) < 1e-10
-    print('PASS: namespaced PyNite pickle roundtrip through multiprocessing, dense and sparse solvers')
+    print('PASS: wheel PyNite pickle roundtrip through multiprocessing, dense and sparse solvers')
 
     scene = bpy.context.scene
     enum_items = scene.phaenotyp.bl_rna.properties['calculation_type'].enum_items
@@ -107,8 +109,8 @@ with tempfile.TemporaryDirectory(prefix='phaenotyp-installed-check-') as tmp:
         '-', 'geometrical', 'first_order', 'first_order_linear', 'second_order'}
     for key in ('forces_fd', 'optimization_fd', 'selection_key_fd'):
         assert key not in scene.phaenotyp.bl_rna.properties
-    result = subprocess.run([sys.executable, str(Path(addon.__file__).parent / 'mp.py'),
-                             tmp, 'False', 'unsupported'], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, *bpy.app.python_args, str(Path(addon.__file__).parent / 'mp.py'),
+                             tmp, 'False', 'unsupported', str(wheel_site)], capture_output=True, text=True)
     assert result.returncode != 0 and 'Unsupported calculation type' in result.stderr
     scene.phaenotyp.calculation_type = 'first_order_linear'
 
@@ -176,24 +178,15 @@ with tempfile.TemporaryDirectory(prefix='phaenotyp-installed-check-') as tmp:
     assert http.setup()
     assert http.server.getsockname() == ('127.0.0.1', 8888)
     http.hosting()  # No waiting browser: must not log an exception.
-    replies = []
-    def request():
-        with socket.create_connection(('127.0.0.1', 8888), timeout=3) as client:
-            client.sendall(b'GET / HTTP/1.0\r\n\r\n')
-            chunks = []
-            while block := client.recv(4096):
-                chunks.append(block)
-            replies.append(b''.join(chunks))
-    thread = threading.Thread(target=request)
-    thread.start()
-    import time
-    deadline = time.monotonic() + 4
-    while thread.is_alive() and time.monotonic() < deadline:
+    with socket.create_connection(('127.0.0.1', 8888), timeout=3) as client:
+        client.sendall(b'GET / HTTP/1.0\r\n\r\n')
         http.hosting()
-        thread.join(0.01)
-    assert not thread.is_alive()
-    assert replies and replies[0].startswith(b'HTTP/1.0 200 OK\r\n')
-    assert b'127.0.0.1:8888' in replies[0]
+        chunks = []
+        while block := client.recv(4096):
+            chunks.append(block)
+    reply = b''.join(chunks)
+    assert reply.startswith(b'HTTP/1.0 200 OK\r\n')
+    assert b'127.0.0.1:8888' in reply
     addon_utils._extensions_warnings_get._is_first = True
     warnings = addon_utils._extensions_warnings_get().get(name, [])
     assert not warnings, warnings

@@ -51,9 +51,9 @@ For the experimental **Phänotyp Architecture** Blender Extension build (Blender
 choose the ZIP for your platform via **Edit / Preferences / Get Extensions /
 Install from Disk**:
 
-- Windows x64: `Extension/phaenotyp_architecture-0.4.3-windows_x64.zip`
-- Linux x64: `Extension/phaenotyp_architecture-0.4.3-linux_x64.zip`
-- macOS Apple Silicon: `Extension/phaenotyp_architecture-0.4.3-macos_arm64.zip`
+- Windows x64: `Extension/phaenotyp_architecture-0.4.4-windows_x64.zip`
+- Linux x64: `Extension/phaenotyp_architecture-0.4.4-linux_x64.zip`
+- macOS Apple Silicon: `Extension/phaenotyp_architecture-0.4.4-macos_arm64.zip`
 
 If you installed a test build with the previous ID `phaenotyp`, disable it
 before enabling `phaenotyp_architecture`. Both register the same Blender operators.
@@ -90,6 +90,12 @@ The three packages share the same extension ID and version. Upload them as
 platform builds of one extension release. Blender's Get Extensions chooses a
 compatible package; manual downloads from GitHub require selecting the platform.
 Build all variants with `python3 Extension/build.py`.
+
+## Changes in 0.4.4
+
+- Package PyNite as a wheel without its optional PDF reporting module.
+- Forward Blender’s Python arguments to the solver and handle errors in background mode.
+- Remove unused threading and queue imports and use explicit panel selection.
 
 ## Changes in 0.4.3
 Force Distribution and its related controls and reports have been removed.

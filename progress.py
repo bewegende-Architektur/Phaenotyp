@@ -3,7 +3,6 @@
 
 import bpy
 import socket
-from threading import Thread
 from time import time, strftime, sleep, localtime, gmtime
 import webbrowser
 from . import basics
@@ -121,7 +120,6 @@ class http:
 			client_connection.settimeout(0.5)
 			request_data = client_connection.recv(1024)
 
-			# looks like this is necessary with threading?
 			client_connection.sendall(http.start)
 			client_connection.sendall(http.refresh)
 			client_connection.sendall(http.style)

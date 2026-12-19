@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import tomllib
 import zipfile
+from pynite_wheel import VERSION, WHEEL, build_solver
 
 
 def main():
@@ -59,10 +60,13 @@ def main():
                 code = code.replace("bl_info", "_legacy_info")
             ast.parse(code, filename=source.name)
             (stage / source.name).write_text(code, encoding="utf-8")
-        for name in ("Pynite", "sorttable"):
+        for name in ("sorttable",):
             shutil.copytree(root / name, stage / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
         shutil.copytree(root / "LICENSES", stage / "LICENSES")
+        build_solver(stage)
+        assert (stage / WHEEL).read_bytes() == (output / "wheels" / WHEEL).read_bytes()
+        (stage / WHEEL).unlink()
         wheels = manifest["wheels"]
         expected_hashes = dict(line.split(maxsplit=1)[::-1] for line in
                                (output / "WHEELS-SHA256SUMS").read_text().splitlines())
@@ -87,14 +91,16 @@ def main():
                         (output / "requirements-wheels.txt").read_text().splitlines()
                         if line.strip() and not line.startswith("#"))
     requirements.pop("numpy")  # Keep Blender's bundled NumPy.
+    requirements["pynitefea"] = VERSION
     for platform, archive in archives.items():
         subprocess.run([blender, "--factory-startup", "--command", "extension", "validate",
                         str(archive)], check=True)
         with zipfile.ZipFile(archive) as package:
             assert package.testzip() is None
             names = set(package.namelist())
+            assert not any(name.startswith("Pynite/") for name in names)
             assert {"blender_manifest.toml", "__init__.py", "setup.blend",
-                    "Pynite/LICENSE", "sorttable/sorttable.js", "ASSET-LICENSE.txt",
+                    "sorttable/sorttable.js", "ASSET-LICENSE.txt",
                     "LICENSES/CC0-1.0.txt", "THIRD-PARTY-NOTICES.txt",
                     "LICENSES/wheel-inventory.json", "LICENSES/Sorttable.txt",
                     "LICENSES/Sorttable-Dean-Edwards-MIT.txt"} <= names

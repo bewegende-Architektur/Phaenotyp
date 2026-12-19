@@ -1,14 +1,14 @@
 Phänotyp - Third-party notices and component inventory
-Inventory date: 2026-12-04
+Inventory date: 2026-12-19
 
 Phänotyp Python code: GPL-3.0-or-later; full text in LICENCE.md.
 Project authors: bewegende Architektur e.U. and Karl Deix.
 Original setup.blend: CC0-1.0; see ASSET-LICENSE.txt.
 Third-party components retain their own licenses. They are NOT relicensed as CC0.
 
-Vendored PyNiteFEA 3.2.0
-Copyright (c) 2018 D. Craig Brinck; MIT license in Pynite/LICENSE.
-Source and integration changes: Pynite/VENDORED.md.
+Local PyNiteFEA solver wheel based on 3.2.0
+Copyright (c) 2018 D. Craig Brinck; MIT license included in the wheel.
+Integration changes in wheel METADATA. Optional PDF reporting omitted.
 Upstream: https://github.com/JWock82/Pynite
 
 Sorttable 2 (2007), Stuart Langridge
@@ -19,7 +19,7 @@ Upstream: https://www.kryogenix.org/code/browser/sorttable/
 
 The README also acknowledges algorithm and material-reference sources.
 
-Unmodified bundled Python wheels
+Bundled Python wheels
 ================================
 Each entry identifies the version, original metadata and full license files.
 License summaries do not replace the original notices, including exceptions
@@ -258,6 +258,16 @@ pillow 13.0.0
   Original metadata: LICENSES/wheels/pillow-13.0.0/windows-x64/METADATA
   Full original notices:
     LICENSES/wheels/pillow-13.0.0/windows-x64/pillow-13.0.0.dist-info/licenses/LICENSE
+
+PyNiteFEA 3.2.0+phaenotyp.1
+  License summary: MIT
+  Upstream author metadata: D. Craig Brinck
+  Source: https://pypi.org/project/PyNiteFEA/3.2.0/
+  Wheel: pynitefea-3.2.0+phaenotyp.1-py3-none-any.whl
+  SHA256: 7499038c75b67423e24a79c343b5b27b14d4cde1bc82c4df52d2f496bd3f9a74
+  Original metadata: LICENSES/wheels/PyNiteFEA-3.2.0+phaenotyp.1/any/METADATA
+  Full original notices:
+    LICENSES/wheels/PyNiteFEA-3.2.0+phaenotyp.1/any/pynitefea-3.2.0+phaenotyp.1.dist-info/LICENSE
 
 pyparsing 3.3.3
   License summary: MIT

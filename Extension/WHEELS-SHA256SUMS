@@ -30,3 +30,4 @@ fdaf5ea890a6183d0565f51a61799d67081bd5b1cf03c5f4b3fd3732108625c9  wheels/scipy-1
 559ed65f60c1af5a03f3912605a1b5114f522c7c32fb23c3376ae8f03219fe28  wheels/scipy-1.18.1-cp313-cp313-win_amd64.whl
 f1b49c82704d50f13ffae019c727b0fa4f6791a58f48f06a09c45face1be66da  wheels/threadpoolctl-3.8.0-py3-none-any.whl
 0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec  wheels/tzdata-2026.6-py2.py3-none-any.whl
+7499038c75b67423e24a79c343b5b27b14d4cde1bc82c4df52d2f496bd3f9a74  wheels/pynitefea-3.2.0+phaenotyp.1-py3-none-any.whl

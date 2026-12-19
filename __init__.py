@@ -3,7 +3,7 @@ bl_info = {
 	"name": "Phänotyp Architecture",
 	"description": "Genetic algorithm for architectural structures",
 	"author": "bewegende Architektur e.U. and Karl Deix",
-	"version": (0,4,3),
+	"version": (0,4,4),
 	"blender": (5,3,0),
 	"location": "3D View > Tools",
 }
@@ -2313,8 +2313,16 @@ class OBJECT_PT_Phaenotyp_run(Panel):
 			panel.mode(layout)
 
 			# select and run mode
-			selected_mode = eval("panel." + phaenotyp.mode)
-			selected_mode(layout)
+			draw_mode = {
+				"transformation": panel.transformation,
+				"single_frame": panel.single_frame,
+				"animation": panel.animation,
+				"bruteforce": panel.bruteforce,
+				"gradient_descent": panel.gradient_descent,
+				"genetic_algorithm": panel.genetic_algorithm,
+				"bayesian_modeling": panel.bayesian_modeling,
+			}
+			draw_mode[phaenotyp.mode](layout)
 					
 		except Exception as error:
 			# run error panel

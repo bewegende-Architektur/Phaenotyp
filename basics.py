@@ -1,13 +1,12 @@
 import bpy
 import bmesh
 from . import geometry
-from queue import Queue
 from time import time
 from datetime import timedelta
 import traceback
 import uuid
 
-phaenotyp_version = (0,4,3)
+phaenotyp_version = (0,4,4)
 blender_version = (5,0,1)
 
 # Enable the experimental Bayesian modeling mode.
@@ -421,6 +420,9 @@ def popup(title = "Phaenotyp", lines=""):
 	def draw(self, context):
 		for line in lines:
 			self.layout.label(text=line)
+	if bpy.app.background:
+		print(title, lines)
+		return
 	bpy.context.window_manager.popup_menu(draw, title = title)
 
 def popup_operator(title = "Phaenotyp", lines="", operator=None, text=""):
@@ -436,6 +438,9 @@ def popup_operator(title = "Phaenotyp", lines="", operator=None, text=""):
 			self.layout.label(text=line)
 		self.layout.separator()
 		self.layout.operator(operator, text=text)
+	if bpy.app.background:
+		print(title, lines)
+		return
 	bpy.context.window_manager.popup_menu(draw, title = title)
 
 

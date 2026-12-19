@@ -670,6 +670,24 @@
     "bundled_asset_paths": []
   },
   {
+    "name": "PyNiteFEA",
+    "version": "3.2.0+phaenotyp.1",
+    "wheel": "pynitefea-3.2.0+phaenotyp.1-py3-none-any.whl",
+    "platform": "any",
+    "sha256": "7499038c75b67423e24a79c343b5b27b14d4cde1bc82c4df52d2f496bd3f9a74",
+    "license_summary": "MIT",
+    "metadata_author": "D. Craig Brinck",
+    "metadata_file": "LICENSES/wheels/PyNiteFEA-3.2.0+phaenotyp.1/any/METADATA",
+    "upstream": "https://pypi.org/project/PyNiteFEA/3.2.0/",
+    "original_notice_paths": [
+      "pynitefea-3.2.0+phaenotyp.1.dist-info/LICENSE"
+    ],
+    "copied_notice_paths": [
+      "LICENSES/wheels/PyNiteFEA-3.2.0+phaenotyp.1/any/pynitefea-3.2.0+phaenotyp.1.dist-info/LICENSE"
+    ],
+    "bundled_asset_paths": []
+  },
+  {
     "name": "pyparsing",
     "version": "3.3.3",
     "wheel": "pyparsing-3.3.3-py3-none-any.whl",

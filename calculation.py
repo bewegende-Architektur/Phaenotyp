@@ -3,8 +3,13 @@ import bmesh
 
 import sys
 import os
-from .Pynite import FEModel3D
-from .Pynite.Section import Section
+if __package__.startswith("bl_ext."):
+	import Pynite
+	from Pynite.Section import Section
+else:
+	from . import Pynite
+	from .Pynite.Section import Section
+FEModel3D = Pynite.FEModel3D
 from .model_io import load_models
 
 from numpy import array, empty, append, poly1d, polyfit, linalg, zeros
@@ -371,7 +376,6 @@ def run_mp(models):
 
 def _run_worker(models, directory_blend):
 	path_script = os.path.join(os.path.dirname(__file__), "mp.py")
-	path_python = sys.executable
 	path_import = directory_blend + "/Phaenotyp-return_mp.p"
 	try:
 		# pickle models to file
@@ -390,16 +394,9 @@ def _run_worker(models, directory_blend):
 		phaenotyp = scene.phaenotyp
 		calculation_type = phaenotyp.calculation_type
 
-		task = [path_python, path_script, directory_blend, scipy_available, calculation_type]
-		worker_env = os.environ.copy()
-		if scipy_available == "True":
-			# Wheels are configured by Blender, not by the standalone interpreter.
-			# Pass their directory only to this worker and its children.
-			import scipy
-			wheel_site = os.path.dirname(os.path.dirname(scipy.__file__))
-			worker_env["PYTHONPATH"] = os.pathsep.join(filter(None, (
-				wheel_site, worker_env.get("PYTHONPATH", ""))))
-		p = Popen(task, stdout=DEVNULL, stderr=PIPE, env=worker_env)
+		task = [sys.executable, *bpy.app.python_args, path_script, directory_blend,
+		        scipy_available, calculation_type, os.path.dirname(os.path.dirname(Pynite.__file__))]
+		p = Popen(task, stdout=DEVNULL, stderr=PIPE)
 		_, errors = p.communicate()
 	except Exception:
 		basics.jobs.clear()
@@ -426,7 +423,7 @@ def _run_worker(models, directory_blend):
 	# get models back from mp
 	try:
 		with open(path_import, 'rb') as file:
-			imported_models = load_models(file, __package__ + ".Pynite")
+			imported_models = load_models(file, Pynite.__name__)
 		if set(imported_models) != set(models):
 			raise ValueError("Incomplete multiprocessing results")
 	except Exception:

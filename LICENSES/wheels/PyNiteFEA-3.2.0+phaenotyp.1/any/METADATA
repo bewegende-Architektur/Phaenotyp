@@ -1,0 +1,13 @@
+Metadata-Version: 2.1
+Name: PyNiteFEA
+Version: 3.2.0+phaenotyp.1
+Author: D. Craig Brinck
+License: MIT
+Requires-Python: >=3.11
+Requires-Dist: numpy
+Requires-Dist: scipy
+Requires-Dist: matplotlib
+
+Phänotyp solver build from PyNiteFEA 3.2.0. Relative imports, lazy optional
+dependencies and compatibility tested with Blender's NumPy 2.3.4.
+Upstream HTML/PDF reporting and templates omitted.

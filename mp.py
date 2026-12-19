@@ -5,7 +5,11 @@ import sys
 from time import time
 from datetime import timedelta
 
-# This standalone worker already has its script directory on sys.path.
+# Blender uses isolated Python (-I). Restore only these worker import paths.
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if len(sys.argv) > 4:
+	sys.path.insert(0, sys.argv[4])
 from Pynite import FEModel3D
 from model_io import load_models
 
